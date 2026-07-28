@@ -1,0 +1,61 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_db
+from app.schemas.product import ProductResponse, ProductListResponse, ProductQueryParams
+from app.services.product_service import ProductService
+
+router = APIRouter(prefix="/api/products", tags=["Products"])
+
+@router.get("", response_model=ProductListResponse, summary="Retrieve catalog products")
+async def get_products(
+    page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
+    limit: int = Query(default=12, ge=1, le=100, description="Items per page"),
+    category: str | None = Query(default=None, description="Category filter (slug or name)"),
+    room: str | None = Query(default=None, description="Room filter (slug or name)"),
+    sub_category: str | None = Query(default=None, description="Sub category filter"),
+    search: str | None = Query(default=None, description="Search term for name/description"),
+    sort: str | None = Query(default=None, description="Sorting parameter: price_asc, price_desc, name, newest"),
+    featured: bool | None = Query(default=None, description="Filter featured products"),
+    best_seller: bool | None = Query(default=None, description="Filter best seller products"),
+    in_stock: bool | None = Query(default=None, description="Filter in stock products"),
+    db: AsyncSession = Depends(get_db)
+):
+    params = ProductQueryParams(
+        page=page,
+        limit=limit,
+        category=category,
+        room=room,
+        sub_category=sub_category,
+        search=search,
+        sort=sort,
+        featured=featured,
+        best_seller=best_seller,
+        in_stock=in_stock
+    )
+
+    products, total_items, total_pages = await ProductService.get_products(db, params)
+
+    items = [ProductResponse.from_orm_model(p) for p in products]
+
+    return ProductListResponse(
+        items=items,
+        total_items=total_items,
+        page=page,
+        limit=limit,
+        total_pages=total_pages
+    )
+
+@router.get("/{product_id}", response_model=ProductResponse, summary="Get product details by ID")
+async def get_product_by_id(
+    product_id: int,
+    db: AsyncSession = Depends(get_db)
+):
+    product = await ProductService.get_product_by_id(db, product_id)
+    if not product:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Product with ID '{product_id}' not found."
+        )
+
+    return ProductResponse.from_orm_model(product)
