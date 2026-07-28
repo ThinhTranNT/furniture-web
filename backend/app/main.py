@@ -1,15 +1,15 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, Request, Depends, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, func
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from app.core.config import settings
-from app.core.database import AsyncSessionLocal, engine, Base
-from app.models.product import Product
+from app.core.database import AsyncSessionLocal, engine, Base, get_db
 from app.routers import products_router, categories_router, rooms_router
 from app.seed import seed_database
 
@@ -31,18 +31,21 @@ logger = logging.getLogger("main")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"Starting {settings.APP_NAME} in environment '{settings.APP_ENV}'...")
-    logger.info(f"Database URL: {settings.async_database_url}")
+    # Hide password credentials when logging database URL
+    logger.info(f"Database dialect: {engine.dialect.name}, host: {settings.DATABASE_HOST}:{settings.DATABASE_PORT}")
 
-    # Check database connectivity and auto-create tables if running in SQLite / dev mode
+    # Check database connectivity on startup
     try:
         async with engine.begin() as conn:
+            await conn.execute(text("SELECT 1"))
             if engine.dialect.name == "sqlite":
                 await conn.run_sync(Base.metadata.create_all)
-
-        # Auto-seed database if empty
-        await seed_database()
+                # Auto-seed database ONLY when running SQLite / local dev
+                await seed_database()
     except Exception as exc:
-        logger.warning(f"Database initialization warning: {exc}")
+        logger.error(f"Critical error connecting to database during startup: {exc}", exc_info=True)
+        if settings.APP_ENV == "production":
+            raise RuntimeError(f"Database connection failure on startup: {exc}") from exc
 
     yield
     logger.info("Shutting down Application...")
@@ -67,21 +70,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Global Exception Handler to ensure CORS headers are present even on 500 errors
+# Global Exception Handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.url.path}: {exc}", exc_info=True)
+
+    # Hide detailed exception message in production to prevent information disclosure
+    detail_msg = str(exc) if settings.DEBUG else "Internal Server Error"
+
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={
-            "detail": f"Internal Server Error: {str(exc)}"
-        }
+        content={"detail": detail_msg}
     )
 
-# Root health check endpoint
+# Dynamic Health check endpoint using FastAPI Dependency Injection (get_db)
 @app.get("/health", tags=["Health"])
-async def health_check():
-    return {"status": "ok"}
+async def health_check(db: AsyncSession = Depends(get_db)):
+    try:
+        await db.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "ok"}
+    except Exception as exc:
+        logger.error(f"Healthcheck database ping failed: {exc}")
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "unhealthy", "database": "disconnected"}
+        )
 
 # Include routers
 app.include_router(products_router)

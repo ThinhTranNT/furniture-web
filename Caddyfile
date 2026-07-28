@@ -1,0 +1,26 @@
+# Domain chính và tự động redirect www.domain về domain chính
+{$DOMAIN_NAME}, www.{$DOMAIN_NAME} {
+    # Tự động điều hướng www.domain.com sang domain.com
+    @www header_regexp www Host ^www\.(.+)
+    handle @www {
+        redir https://{re.www.1}{uri} permanent
+    }
+
+    # Compress traffic
+    encode gzip zstd
+
+    # Route cho Backend FastAPI Healthcheck
+    handle /health {
+        reverse_proxy backend:8000
+    }
+
+    # Route cho Backend FastAPI (Giữ nguyên tiền tố /api/ khi proxy sang FastAPI)
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    # Route cho Frontend Next.js
+    handle {
+        reverse_proxy frontend:3000
+    }
+}

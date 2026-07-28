@@ -85,7 +85,7 @@ async def seed_test_data(db_session):
 async def test_health_check(client: AsyncClient):
     response = await client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "database": "ok"}
 
 @pytest.mark.asyncio
 async def test_get_products_list(client: AsyncClient):
