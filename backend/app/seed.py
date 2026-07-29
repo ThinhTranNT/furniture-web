@@ -136,7 +136,7 @@ RAW_PRODUCTS = [
         "color": "Màu tự nhiên",
         "specs": {"Sơn phủ": "Sơn lau Inchem Mỹ an toàn"},
         "images": [
-            "https://images.unsplash.com/photo-1540518614846-7ede433c5172?auto=format&fit=crop&w=800&q=80"
+            "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80"
         ]
     },
     {
@@ -262,7 +262,7 @@ RAW_PRODUCTS = [
         "color": "Xám Bạc",
         "specs": {"Piston": "Class 4 KGS Hàn Quốc", "Bảo hành": "5 năm"},
         "images": [
-            "https://images.unsplash.com/photo-1580481072645-022f9a6d83d0?auto=format&fit=crop&w=800&q=80"
+            "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80"
         ]
     },
     {

@@ -1,6 +1,7 @@
 "use client";
 
 import { Flame, Sparkles, Clock, LayoutGrid } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 export type TabType = "all" | "featured" | "best_seller" | "newest";
 
@@ -9,17 +10,19 @@ interface ProductTabsProps {
   onTabChange: (tab: TabType) => void;
 }
 
-const TABS = [
-  { id: "all", label: "Tất cả", icon: LayoutGrid },
-  { id: "featured", label: "Nổi bật", icon: Sparkles },
-  { id: "best_seller", label: "Bán chạy", icon: Flame },
-  { id: "newest", label: "Mới về", icon: Clock },
-] as const;
-
 export default function ProductTabs({ activeTab, onTabChange }: ProductTabsProps) {
+  const { t } = useLanguage();
+
+  const tabs = [
+    { id: "all", label: t("product.all"), icon: LayoutGrid },
+    { id: "featured", label: t("product.featured"), icon: Sparkles },
+    { id: "best_seller", label: t("product.best_seller"), icon: Flame },
+    { id: "newest", label: t("product.newest"), icon: Clock },
+  ] as const;
+
   return (
     <div className="flex items-center gap-1.5 p-1.5 bg-neutral-100/80 rounded-2xl border border-neutral-200/60 w-fit max-w-full overflow-x-auto">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
 

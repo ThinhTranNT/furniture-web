@@ -11,7 +11,7 @@ import Pagination from "@/components/Pagination";
 import ProductSkeleton from "@/components/ProductSkeleton";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
-import { getRoomLabel, getSubCategoryLabel } from "@/lib/format";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ProductsClientProps {
   initialData?: ProductListResponse | null;
@@ -25,6 +25,7 @@ export default function ProductsClient({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
 
   const [data, setData] = useState<ProductListResponse | null>(initialData || null);
   const [loading, setLoading] = useState(!initialData);
@@ -159,32 +160,85 @@ export default function ProductsClient({
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="space-y-2 border-b border-neutral-200/80 pb-6">
-        <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-neutral-900">
-          Danh Sách <span className="font-semibold">Sản Phẩm</span>
-        </h1>
-        <p className="text-sm text-neutral-500 font-light">
-          {roomFilter && (
-            <span>
-              Không gian: <strong className="text-neutral-900">{getRoomLabel(roomFilter)}</strong>
-            </span>
-          )}
-          {categoryFilter && (
-            <span>
-              {" "}
-              Danh mục: <strong className="text-neutral-900">{categoryFilter}</strong>
-            </span>
-          )}
-          {subCategoryFilter && (
-            <span>
-              {" "}
-              Phân loại: <strong className="text-neutral-900">{getSubCategoryLabel(subCategoryFilter)}</strong>
-            </span>
-          )}
-          {!roomFilter && !categoryFilter && !subCategoryFilter && (
-            <span>Khám phá toàn bộ danh mục sản phẩm nội thất sang trọng.</span>
-          )}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200/80 pb-6">
+        <div className="space-y-1.5">
+          <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-neutral-900">
+            {t("product.list_title")}{" "}
+            <span className="font-semibold">{t("product.list_title_highlight")}</span>
+          </h1>
+          <p className="text-sm text-neutral-500 font-light">
+            {roomFilter && (
+              <span>
+                {t("filters.room")}:{" "}
+                <strong className="text-neutral-900">
+                  {t(`rooms.${roomFilter}`) || roomFilter}
+                </strong>
+              </span>
+            )}
+            {categoryFilter && (
+              <span>
+                {" "}
+                {t("filters.category")}: <strong className="text-neutral-900">{categoryFilter}</strong>
+              </span>
+            )}
+            {subCategoryFilter && (
+              <span>
+                {" "}
+                {t("filters.sub_category")}:{" "}
+                <strong className="text-neutral-900">
+                  {t(`sub_categories.${subCategoryFilter}`) || subCategoryFilter}
+                </strong>
+              </span>
+            )}
+            {!roomFilter && !categoryFilter && !subCategoryFilter && (
+              <span>{t("product.list_subtitle")}</span>
+            )}
+          </p>
+        </div>
+
+        {/* Header Search Bar */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const searchInput = (form.elements.namedItem("search") as HTMLInputElement).value;
+            handleFilterChange({
+              search: searchInput,
+              category: categoryFilter || undefined,
+              room: roomFilter || undefined,
+              sub_category: subCategoryFilter || undefined,
+              sort: searchParams.get("sort") || undefined,
+            });
+          }}
+          className="relative w-full md:w-80"
+        >
+          <input
+            type="text"
+            name="search"
+            defaultValue={searchParams.get("search") || ""}
+            placeholder={t("filters.search_placeholder")}
+            className="w-full pl-9 pr-20 py-2.5 bg-neutral-50 hover:bg-neutral-100/80 focus:bg-white border border-neutral-200 focus:border-neutral-900 rounded-xl text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none transition-all shadow-sm"
+          />
+          <svg
+            className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
+          </svg>
+          <button
+            type="submit"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-semibold rounded-lg transition-colors"
+          >
+            {t("filters.search_button")}
+          </button>
+        </form>
       </div>
 
       {/* Filter Bar Component */}
@@ -204,7 +258,7 @@ export default function ProductsClient({
 
         {data && !loading && (
           <span className="text-xs text-neutral-500 font-medium">
-            Tìm thấy <strong className="text-neutral-900">{data.total_items}</strong> sản phẩm
+            {t("product.found_count", { count: data.total_items })}
           </span>
         )}
       </div>

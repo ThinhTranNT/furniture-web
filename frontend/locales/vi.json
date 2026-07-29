@@ -1,0 +1,79 @@
+{
+  "nav": {
+    "home": "Trang chủ",
+    "products": "Sản phẩm",
+    "categories": "Danh mục",
+    "rooms": "Không gian",
+    "about": "Về chúng tôi",
+    "contact": "Liên hệ"
+  },
+  "hero": {
+    "badge": "Bộ Sưu Tập Nội Thất Cao Cấp 2026",
+    "title_part1": "Kiến Tạo Không Gian",
+    "title_part2": "Sống Đẳng Cấp",
+    "subtitle": "Khám phá các thiết kế nội thất hiện đại, tinh tế và sang trọng được chế tác tỉ mỉ dành riêng cho ngôi nhà của bạn.",
+    "cta_explore": "Khám phá sản phẩm",
+    "cta_contact": "Tư vấn thiết kế"
+  },
+  "product": {
+    "list_title": "Danh Sách",
+    "list_title_highlight": "Sản Phẩm",
+    "list_subtitle": "Khám phá toàn bộ danh mục sản phẩm nội thất sang trọng.",
+    "contact": "Liên hệ",
+    "in_stock": "Còn hàng",
+    "out_of_stock": "Hết hàng",
+    "featured": "Nổi bật",
+    "best_seller": "Bán chạy",
+    "newest": "Mới về",
+    "all": "Tất cả",
+    "price_label": "Giá bán",
+    "price_catalog": "Giá catalog VNĐ",
+    "detail": "Chi tiết",
+    "back_to_list": "Quay lại danh sách sản phẩm",
+    "suitable_rooms": "Không gian phù hợp",
+    "specifications": "Thông số kỹ thuật",
+    "dimensions": "Kích thước",
+    "material": "Chất liệu",
+    "color": "Màu sắc",
+    "found_count": "Tìm thấy {{count}} sản phẩm"
+  },
+  "filters": {
+    "search_placeholder": "Tìm kiếm tên sản phẩm...",
+    "search_button": "Tìm kiếm",
+    "category": "Danh mục",
+    "all_categories": "Tất cả danh mục",
+    "room": "Không gian",
+    "all_rooms": "Tất cả phòng",
+    "sub_category": "Phân loại phụ",
+    "all_sub_categories": "Tất cả phân loại",
+    "sort": "Sắp xếp",
+    "sort_default": "Mặc định",
+    "sort_price_asc": "Giá: Thấp đến Cao",
+    "sort_price_desc": "Giá: Cao đến Thấp",
+    "sort_newest": "Mới nhất",
+    "reset_filters": "Xóa bộ lọc",
+    "active_filters": "Bộ lọc đang áp dụng"
+  },
+  "rooms": {
+    "living-room": "Phòng Khách",
+    "dining-room": "Phòng Ăn",
+    "bedroom": "Phòng Ngủ",
+    "office": "Không Gian Làm Việc",
+    "outdoor": "Ngoài Trời"
+  },
+  "sub_categories": {
+    "accessories": "Phụ kiện",
+    "lighting": "Đèn trang trí",
+    "decoration": "Đồ trang trí"
+  },
+  "empty": {
+    "title": "Không tìm thấy sản phẩm",
+    "subtitle": "Rất tiếc, chúng tôi không tìm thấy sản phẩm phù hợp với bộ lọc của bạn.",
+    "reset_button": "Xóa bộ lọc và thử lại"
+  },
+  "pagination": {
+    "info": "Hiển thị trang {{current}} / {{total}} (Tổng số {{items}} sản phẩm)",
+    "previous": "Trước",
+    "next": "Sau"
+  }
+}

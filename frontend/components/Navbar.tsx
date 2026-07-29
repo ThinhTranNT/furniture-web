@@ -4,25 +4,28 @@ import { useState, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Menu, X, Sofa } from "lucide-react";
-
-const NAV_LINKS = [
-  { label: "Sản phẩm", href: "/products" },
-  { label: "Phòng khách", href: "/products?room=living-room", room: "living-room" },
-  { label: "Phòng Ăn", href: "/products?room=dining-room", room: "dining-room" },
-  { label: "Phòng Ngủ", href: "/products?room=bedroom", room: "bedroom" },
-  { label: "Không Gian Làm Việc", href: "/products?room=office", room: "office" },
-  { label: "Ngoài Trời", href: "/products?room=outdoor", room: "outdoor" },
-  { label: "Phụ kiện & trang trí", href: "/products?sub_category=accessories", subCategory: "accessories" },
-];
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/context/LanguageContext";
 
 function NavLinksContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
+
+  const navLinks = [
+    { label: t("nav.products"), href: "/products" },
+    { label: t("rooms.living-room"), href: "/products?room=living-room", room: "living-room" },
+    { label: t("rooms.dining-room"), href: "/products?room=dining-room", room: "dining-room" },
+    { label: t("rooms.bedroom"), href: "/products?room=bedroom", room: "bedroom" },
+    { label: t("rooms.office"), href: "/products?room=office", room: "office" },
+    { label: t("rooms.outdoor"), href: "/products?room=outdoor", room: "outdoor" },
+    { label: t("sub_categories.accessories"), href: "/products?sub_category=accessories", subCategory: "accessories" },
+  ];
 
   const currentRoom = searchParams.get("room");
   const currentSubCategory = searchParams.get("sub_category");
 
-  const isLinkActive = (link: typeof NAV_LINKS[0]) => {
+  const isLinkActive = (link: (typeof navLinks)[0]) => {
     if (link.href === "/products" && pathname === "/products" && !currentRoom && !currentSubCategory) {
       return true;
     }
@@ -37,7 +40,7 @@ function NavLinksContent() {
 
   return (
     <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-      {NAV_LINKS.map((link) => {
+      {navLinks.map((link) => {
         const active = isLinkActive(link);
         return (
           <Link
@@ -60,11 +63,22 @@ function NavLinksContent() {
 function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
+
+  const navLinks = [
+    { label: t("nav.products"), href: "/products" },
+    { label: t("rooms.living-room"), href: "/products?room=living-room", room: "living-room" },
+    { label: t("rooms.dining-room"), href: "/products?room=dining-room", room: "dining-room" },
+    { label: t("rooms.bedroom"), href: "/products?room=bedroom", room: "bedroom" },
+    { label: t("rooms.office"), href: "/products?room=office", room: "office" },
+    { label: t("rooms.outdoor"), href: "/products?room=outdoor", room: "outdoor" },
+    { label: t("sub_categories.accessories"), href: "/products?sub_category=accessories", subCategory: "accessories" },
+  ];
 
   const currentRoom = searchParams.get("room");
   const currentSubCategory = searchParams.get("sub_category");
 
-  const isLinkActive = (link: typeof NAV_LINKS[0]) => {
+  const isLinkActive = (link: (typeof navLinks)[0]) => {
     if (link.href === "/products" && pathname === "/products" && !currentRoom && !currentSubCategory) {
       return true;
     }
@@ -79,7 +93,7 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
 
   return (
     <div className="space-y-1">
-      {NAV_LINKS.map((link) => {
+      {navLinks.map((link) => {
         const active = isLinkActive(link);
         return (
           <Link
@@ -122,32 +136,32 @@ export default function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop Navigation Menu wrapped in Suspense */}
-          <Suspense fallback={
-            <div className="hidden lg:flex items-center gap-2 text-sm text-neutral-400">
-              Đang tải menu...
-            </div>
-          }>
+          {/* Desktop Navigation Menu */}
+          <Suspense fallback={<div className="hidden lg:flex items-center gap-2 text-sm text-neutral-400">...</div>}>
             <NavLinksContent />
           </Suspense>
 
-          {/* Mobile Menu Button */}
-          <div className="flex lg:hidden">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2.5 rounded-lg text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
-              aria-label="Toggle Navigation Menu"
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+          {/* Right Actions: Language Switcher & Mobile Menu */}
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+
+            <div className="flex lg:hidden">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2.5 rounded-lg text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                aria-label="Toggle Navigation Menu"
+              >
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer Menu wrapped in Suspense */}
+      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-neutral-200 px-4 pt-2 pb-6 animate-fadeIn">
-          <Suspense fallback={<div className="py-4 text-center text-sm text-neutral-400">Đang tải...</div>}>
+          <Suspense fallback={<div className="py-4 text-center text-sm text-neutral-400">...</div>}>
             <MobileDrawerContent onSelect={() => setMobileMenuOpen(false)} />
           </Suspense>
         </div>

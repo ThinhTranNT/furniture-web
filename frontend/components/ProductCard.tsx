@@ -1,14 +1,19 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { Product } from "@/types/product";
-import { formatVND, getRoomLabel } from "@/lib/format";
+import { formatVND } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const { t } = useLanguage();
+
   const imageUrl =
     product.primary_image_url ||
     (product.images && product.images.length > 0 ? product.images[0].image_url : "") ||
@@ -18,9 +23,9 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const roomNames =
     product.rooms && product.rooms.length > 0
-      ? product.rooms.map((r) => r.name).join(", ")
+      ? product.rooms.map((r) => t(`rooms.${r.slug}`) || r.name).join(", ")
       : product.room_slugs && product.room_slugs.length > 0
-      ? product.room_slugs.map(getRoomLabel).join(", ")
+      ? product.room_slugs.map((slug) => t(`rooms.${slug}`)).join(", ")
       : "";
 
   return (
@@ -40,12 +45,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="flex flex-wrap gap-1.5">
             {product.is_featured && (
               <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-brand-600 text-white rounded-md shadow-sm">
-                Nổi bật
+                {t("product.featured")}
               </span>
             )}
             {product.is_best_seller && (
               <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-amber-500 text-white rounded-md shadow-sm">
-                Bán chạy
+                {t("product.best_seller")}
               </span>
             )}
           </div>
@@ -57,7 +62,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 : "bg-neutral-800/90 text-neutral-300 backdrop-blur-sm"
             }`}
           >
-            {product.in_stock ? "Còn hàng" : "Hết hàng"}
+            {product.in_stock ? t("product.in_stock") : t("product.out_of_stock")}
           </span>
         </div>
       </div>
@@ -70,11 +75,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             <span className="font-medium text-brand-700 bg-brand-50 px-2 py-0.5 rounded">
               {categoryName}
             </span>
-            {roomNames && (
-              <span className="text-neutral-400">
-                • {roomNames}
-              </span>
-            )}
+            {roomNames && <span className="text-neutral-400">• {roomNames}</span>}
           </div>
 
           {/* Name */}
@@ -93,9 +94,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Price & Action Footer */}
         <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-medium">Giá bán</span>
+            <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-medium">
+              {t("product.price_label")}
+            </span>
             <span className="text-lg font-bold text-neutral-900">
-              {formatVND(product.price)}
+              {formatVND(product.price, t("product.contact"))}
             </span>
           </div>
 
@@ -103,7 +106,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             href={`/product/${product.id}`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-700 group-hover:text-brand-600 bg-neutral-100 group-hover:bg-brand-50 px-3 py-2 rounded-lg transition-colors"
           >
-            <span>Chi tiết</span>
+            <span>{t("product.detail")}</span>
             <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </Link>
         </div>

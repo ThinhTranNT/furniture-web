@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -21,23 +22,25 @@ export default function RootLayout({
   return (
     <html lang="vi" className={inter.variable}>
       <body className="min-h-screen flex flex-col bg-neutral-50 text-neutral-900 font-sans">
-        <Navbar />
+        <LanguageProvider>
+          <Navbar />
 
-        <main className="flex-1">{children}</main>
+          <main className="flex-1">{children}</main>
 
-        <footer className="bg-neutral-900 text-neutral-400 text-xs border-t border-neutral-800 py-10 mt-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-            <div>
-              <p className="font-semibold text-white text-sm">LUXE HOME FURNITURE CATALOG</p>
-              <p className="mt-1 font-light text-neutral-500">
-                Tra cứu & Khám phá phong cách thiết kế không gian sống hiện đại.
+          <footer className="bg-neutral-900 text-neutral-400 text-xs border-t border-neutral-800 py-10 mt-16">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+              <div>
+                <p className="font-semibold text-white text-sm">LUXE HOME FURNITURE CATALOG</p>
+                <p className="mt-1 font-light text-neutral-500">
+                  Tra cứu & Khám phá phong cách thiết kế không gian sống hiện đại.
+                </p>
+              </div>
+              <p className="font-light">
+                © {new Date().getFullYear()} Luxe Home Catalog. All rights reserved.
               </p>
             </div>
-            <p className="font-light">
-              © {new Date().getFullYear()} Luxe Home Catalog. All rights reserved.
-            </p>
-          </div>
-        </footer>
+          </footer>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ const MAIN_CATEGORY_CARDS = [
   {
     name: "Giường",
     desc: "Giường gỗ sồi & Giường bọc nệm",
-    image: "https://images.unsplash.com/photo-1540518614846-7ede433c5172?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=800&q=80",
   },
   {
     name: "Tủ",
@@ -26,7 +26,7 @@ const MAIN_CATEGORY_CARDS = [
   {
     name: "Ghế",
     desc: "Ghế xoay Ergonomic & Ghế thư giãn",
-    image: "https://images.unsplash.com/photo-1580481072645-022f9a6d83d0?auto=format&fit=crop&w=800&q=80",
+    image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=800&q=80",
   },
 ];
 

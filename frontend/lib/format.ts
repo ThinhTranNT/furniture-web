@@ -1,6 +1,10 @@
-export function formatVND(price: number | string): string {
+export function formatVND(
+  price: number | string | null | undefined,
+  contactText: string = "Liên hệ"
+): string {
+  if (price === null || price === undefined || price === "") return contactText;
   const numericPrice = typeof price === "string" ? parseFloat(price) : price;
-  if (isNaN(numericPrice)) return "0 ₫";
+  if (isNaN(numericPrice) || numericPrice <= 0) return contactText;
   return new Intl.NumberFormat("vi-VN", {
     style: "currency",
     currency: "VND",

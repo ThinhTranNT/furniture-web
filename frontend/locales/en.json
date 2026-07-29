@@ -1,0 +1,79 @@
+{
+  "nav": {
+    "home": "Home",
+    "products": "Products",
+    "categories": "Categories",
+    "rooms": "Spaces",
+    "about": "About Us",
+    "contact": "Contact"
+  },
+  "hero": {
+    "badge": "Luxury Furniture Collection 2026",
+    "title_part1": "Crafting Exceptional",
+    "title_part2": "Living Spaces",
+    "subtitle": "Discover modern, elegant, and sophisticated furniture designs meticulously crafted for your dream home.",
+    "cta_explore": "Explore Catalog",
+    "cta_contact": "Consultation"
+  },
+  "product": {
+    "list_title": "Product",
+    "list_title_highlight": "Catalog",
+    "list_subtitle": "Discover our complete collection of luxury home furniture.",
+    "contact": "Contact Us",
+    "in_stock": "In Stock",
+    "out_of_stock": "Out of Stock",
+    "featured": "Featured",
+    "best_seller": "Best Seller",
+    "newest": "New Arrivals",
+    "all": "All Products",
+    "price_label": "Price",
+    "price_catalog": "Catalog Price VND",
+    "detail": "View Detail",
+    "back_to_list": "Back to products list",
+    "suitable_rooms": "Suitable Spaces",
+    "specifications": "Specifications",
+    "dimensions": "Dimensions",
+    "material": "Material",
+    "color": "Color",
+    "found_count": "Found {{count}} products"
+  },
+  "filters": {
+    "search_placeholder": "Search product name...",
+    "search_button": "Search",
+    "category": "Category",
+    "all_categories": "All Categories",
+    "room": "Space",
+    "all_rooms": "All Spaces",
+    "sub_category": "Sub Category",
+    "all_sub_categories": "All Sub-categories",
+    "sort": "Sort By",
+    "sort_default": "Default",
+    "sort_price_asc": "Price: Low to High",
+    "sort_price_desc": "Price: High to Low",
+    "sort_newest": "Newest",
+    "reset_filters": "Reset Filters",
+    "active_filters": "Active Filters"
+  },
+  "rooms": {
+    "living-room": "Living Room",
+    "dining-room": "Dining Room",
+    "bedroom": "Bedroom",
+    "office": "Workspace",
+    "outdoor": "Outdoor"
+  },
+  "sub_categories": {
+    "accessories": "Accessories",
+    "lighting": "Lighting",
+    "decoration": "Decoration"
+  },
+  "empty": {
+    "title": "No products found",
+    "subtitle": "Sorry, we could not find any products matching your active filters.",
+    "reset_button": "Reset filters and try again"
+  },
+  "pagination": {
+    "info": "Showing page {{current}} of {{total}} (Total {{items}} products)",
+    "previous": "Previous",
+    "next": "Next"
+  }
+}
