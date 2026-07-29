@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "title": "LUXE HOME | Luxury Furniture Catalog",
+    "description": "Discover luxury furniture catalog: Sofas, Beds, Cabinets, Tables, Chairs, Lighting, and Living Space Decor."
+  },
   "nav": {
     "home": "Home",
     "products": "Products",
@@ -14,6 +18,51 @@
     "subtitle": "Discover modern, elegant, and sophisticated furniture designs meticulously crafted for your dream home.",
     "cta_explore": "Explore Catalog",
     "cta_contact": "Consultation"
+  },
+  "featured": {
+    "badge": "Featured",
+    "title_prefix": "Top Featured",
+    "title_highlight": "Products",
+    "view_all": "View all featured products",
+    "updating": "Updating featured products list..."
+  },
+  "category_section": {
+    "badge": "Main Categories",
+    "title_prefix": "Furniture Masterpieces By",
+    "title_highlight": "Category"
+  },
+  "categories": {
+    "sofa": "Sofa",
+    "sofa_desc": "Leather Sofas & Velvet Fabric Sofas",
+    "giuong": "Bed",
+    "giuong_desc": "Oak Wood Beds & Upholstered Beds",
+    "tu": "Cabinet",
+    "tu_desc": "Glass Door Wardrobes & Smart Shoe Racks",
+    "ban": "Table",
+    "ban_desc": "Ceramic Dining Tables & Standing Desk",
+    "ghe": "Chair",
+    "ghe_desc": "Ergonomic Chairs & Accent Chairs",
+    "ke": "Shelf",
+    "den": "Lighting",
+    "trang-tri": "Decoration"
+  },
+  "room_section": {
+    "badge": "Living Spaces",
+    "title_prefix": "Inspiration For Every",
+    "title_highlight": "Room",
+    "subtitle": "Curated selection of distinctively designed pieces to complement your family's home."
+  },
+  "rooms": {
+    "living-room": "Living Room",
+    "living-room-desc": "Luxury Sofas & Modern Coffee Tables",
+    "dining-room": "Dining Room",
+    "dining-room-desc": "Dining Sets & Elegant Pendant Lights",
+    "bedroom": "Bedroom",
+    "bedroom-desc": "Cozy Beds & Glass Wardrobes",
+    "office": "Workspace",
+    "office-desc": "Standing Desks & Ergonomic Office Chairs",
+    "outdoor": "Outdoor",
+    "outdoor-desc": "Rattan Patio Sets & Rocking Chairs"
   },
   "product": {
     "list_title": "Product",
@@ -35,7 +84,8 @@
     "dimensions": "Dimensions",
     "material": "Material",
     "color": "Color",
-    "found_count": "Found {{count}} products"
+    "found_count": "Found {count} products",
+    "vn_data_disclaimer": "Product information is currently available in Vietnamese only."
   },
   "filters": {
     "search_placeholder": "Search product name...",
@@ -54,13 +104,6 @@
     "reset_filters": "Reset Filters",
     "active_filters": "Active Filters"
   },
-  "rooms": {
-    "living-room": "Living Room",
-    "dining-room": "Dining Room",
-    "bedroom": "Bedroom",
-    "office": "Workspace",
-    "outdoor": "Outdoor"
-  },
   "sub_categories": {
     "accessories": "Accessories",
     "lighting": "Lighting",
@@ -72,8 +115,23 @@
     "reset_button": "Reset filters and try again"
   },
   "pagination": {
-    "info": "Showing page {{current}} of {{total}} (Total {{items}} products)",
+    "info": "Showing page {current} of {total} (Total {items} products)",
     "previous": "Previous",
     "next": "Next"
+  },
+  "footer": {
+    "title": "LUXE HOME FURNITURE CATALOG",
+    "description": "Discover & explore modern living space design concepts.",
+    "copyright": "© {year} Luxe Home Catalog. All rights reserved."
+  },
+  "error": {
+    "title": "Something went wrong!",
+    "subtitle": "We were unable to load the data right now. Please try again later.",
+    "retry": "Try again"
+  },
+  "not_found": {
+    "title": "404 - Page Not Found",
+    "subtitle": "The page you are looking for does not exist or has been moved.",
+    "back_home": "Back to Home"
   }
 }

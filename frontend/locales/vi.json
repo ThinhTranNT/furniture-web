@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "title": "LUXE HOME | Catalog Nội Thất Cao Cấp",
+    "description": "Website tra cứu catalog nội thất sang trọng: Sofa, Giường, Tủ, Bàn, Ghế, Đèn trang trí và Đồ trang trí không gian sống."
+  },
   "nav": {
     "home": "Trang chủ",
     "products": "Sản phẩm",
@@ -14,6 +18,51 @@
     "subtitle": "Khám phá các thiết kế nội thất hiện đại, tinh tế và sang trọng được chế tác tỉ mỉ dành riêng cho ngôi nhà của bạn.",
     "cta_explore": "Khám phá sản phẩm",
     "cta_contact": "Tư vấn thiết kế"
+  },
+  "featured": {
+    "badge": "Nổi Bật",
+    "title_prefix": "Sản Phẩm",
+    "title_highlight": "Nổi Bật Nhất",
+    "view_all": "Xem tất cả sản phẩm nổi bật",
+    "updating": "Đang cập nhật danh sách sản phẩm nổi bật..."
+  },
+  "category_section": {
+    "badge": "Danh Mục Chính",
+    "title_prefix": "Tuyệt Tác Nội Thất Theo",
+    "title_highlight": "Chủng Loại"
+  },
+  "categories": {
+    "sofa": "Sofa",
+    "sofa_desc": "Sofa băng da bò & Sofa nỉ nhung",
+    "giuong": "Giường",
+    "giuong_desc": "Giường gỗ sồi & Giường bọc nệm",
+    "tu": "Tủ",
+    "tu_desc": "Tủ áo cánh kính & Tủ giày thông minh",
+    "ban": "Bàn",
+    "ban_desc": "Bàn ăn đá Ceramic & Bàn đứng nâng hạ",
+    "ghe": "Ghế",
+    "ghe_desc": "Ghế xoay Ergonomic & Ghế thư giãn",
+    "ke": "Kệ",
+    "den": "Đèn",
+    "trang-tri": "Trang trí"
+  },
+  "room_section": {
+    "badge": "Không Gian Sống",
+    "title_prefix": "Cảm Hứng Cho Mọi",
+    "title_highlight": "Căn Phòng",
+    "subtitle": "Lựa chọn từng sản phẩm được thiết kế riêng biệt để hoàn thiện không gian sống của gia đình bạn."
+  },
+  "rooms": {
+    "living-room": "Phòng Khách",
+    "living-room-desc": "Sofa sang trọng & Bàn trà hiện đại",
+    "dining-room": "Phòng Ăn",
+    "dining-room-desc": "Bộ bàn ăn & Đèn thả lung linh",
+    "bedroom": "Phòng Ngủ",
+    "bedroom-desc": "Giường êm ái & Tủ quần áo cánh kính",
+    "office": "Không Gian Làm Việc",
+    "office-desc": "Bàn đứng Ergonomic & Ghế xoay công thái học",
+    "outdoor": "Ngoài Trời",
+    "outdoor-desc": "Bàn ghế mây sân vườn & Ghế bập bênh"
   },
   "product": {
     "list_title": "Danh Sách",
@@ -35,7 +84,8 @@
     "dimensions": "Kích thước",
     "material": "Chất liệu",
     "color": "Màu sắc",
-    "found_count": "Tìm thấy {{count}} sản phẩm"
+    "found_count": "Tìm thấy {count} sản phẩm",
+    "vn_data_disclaimer": "Thông tin chi tiết sản phẩm hiện tại chỉ có phiên bản tiếng Việt."
   },
   "filters": {
     "search_placeholder": "Tìm kiếm tên sản phẩm...",
@@ -54,13 +104,6 @@
     "reset_filters": "Xóa bộ lọc",
     "active_filters": "Bộ lọc đang áp dụng"
   },
-  "rooms": {
-    "living-room": "Phòng Khách",
-    "dining-room": "Phòng Ăn",
-    "bedroom": "Phòng Ngủ",
-    "office": "Không Gian Làm Việc",
-    "outdoor": "Ngoài Trời"
-  },
   "sub_categories": {
     "accessories": "Phụ kiện",
     "lighting": "Đèn trang trí",
@@ -72,8 +115,23 @@
     "reset_button": "Xóa bộ lọc và thử lại"
   },
   "pagination": {
-    "info": "Hiển thị trang {{current}} / {{total}} (Tổng số {{items}} sản phẩm)",
+    "info": "Hiển thị trang {current} / {total} (Tổng số {items} sản phẩm)",
     "previous": "Trước",
     "next": "Sau"
+  },
+  "footer": {
+    "title": "LUXE HOME FURNITURE CATALOG",
+    "description": "Tra cứu & Khám phá phong cách thiết kế không gian sống hiện đại.",
+    "copyright": "© {year} Luxe Home Catalog. All rights reserved."
+  },
+  "error": {
+    "title": "Có lỗi xảy ra!",
+    "subtitle": "Chúng tôi không thể tải được thông tin lúc này. Vui lòng thử lại sau.",
+    "retry": "Thử lại"
+  },
+  "not_found": {
+    "title": "404 - Trang không tồn tại",
+    "subtitle": "Trang bạn đang tìm kiếm không tồn tại hoặc đã bị di chuyển.",
+    "back_home": "Trở về trang chủ"
   }
 }

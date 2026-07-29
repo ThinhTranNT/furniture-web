@@ -1,7 +1,7 @@
 "use client";
 
 import { Flame, Sparkles, Clock, LayoutGrid } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations } from "next-intl";
 
 export type TabType = "all" | "featured" | "best_seller" | "newest";
 
@@ -11,13 +11,13 @@ interface ProductTabsProps {
 }
 
 export default function ProductTabs({ activeTab, onTabChange }: ProductTabsProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("product");
 
   const tabs = [
-    { id: "all", label: t("product.all"), icon: LayoutGrid },
-    { id: "featured", label: t("product.featured"), icon: Sparkles },
-    { id: "best_seller", label: t("product.best_seller"), icon: Flame },
-    { id: "newest", label: t("product.newest"), icon: Clock },
+    { id: "all", label: t("all"), icon: LayoutGrid },
+    { id: "featured", label: t("featured"), icon: Sparkles },
+    { id: "best_seller", label: t("best_seller"), icon: Flame },
+    { id: "newest", label: t("newest"), icon: Clock },
   ] as const;
 
   return (

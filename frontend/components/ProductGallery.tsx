@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Sparkles, Flame } from "lucide-react";
 import { ProductImage } from "@/types/product";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations } from "next-intl";
 
 interface ProductGalleryProps {
   productName: string;
@@ -21,9 +21,8 @@ export default function ProductGallery({
   isFeatured,
   isBestSeller,
 }: ProductGalleryProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("product");
 
-  // Tạo danh sách ảnh duy nhất (nếu primary_image_url chưa nằm trong danh sách images)
   const defaultImage =
     primaryImageUrl ||
     (images.length > 0 ? images[0].image_url : "") ||
@@ -63,13 +62,13 @@ export default function ProductGallery({
           {isFeatured && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider bg-brand-600 text-white rounded-lg shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />
-              {t("product.featured")}
+              {t("featured")}
             </span>
           )}
           {isBestSeller && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider bg-amber-500 text-white rounded-lg shadow-sm">
               <Flame className="w-3.5 h-3.5" />
-              {t("product.best_seller")}
+              {t("best_seller")}
             </span>
           )}
         </div>
@@ -93,7 +92,7 @@ export default function ProductGallery({
               >
                 <Image
                   src={imgUrl}
-                  alt={`${productName} - Ảnh ${idx + 1}`}
+                  alt={`${productName} - Image ${idx + 1}`}
                   fill
                   sizes="(max-width: 768px) 25vw, 15vw"
                   className="object-cover object-center"

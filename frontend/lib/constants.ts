@@ -7,22 +7,22 @@ export const ROOMS = [
 ];
 
 export const CATEGORIES = [
-  "Sofa",
-  "Giường",
-  "Tủ",
-  "Bàn",
-  "Ghế",
-  "Kệ",
-  "Đèn",
-  "Trang trí"
+  { slug: "sofa", label: "Sofa" },
+  { slug: "giuong", label: "Giường" },
+  { slug: "tu", label: "Tủ" },
+  { slug: "ban", label: "Bàn" },
+  { slug: "ghe", label: "Ghế" },
+  { slug: "ke", label: "Kệ" },
+  { slug: "den", label: "Đèn" },
+  { slug: "trang-tri", label: "Trang trí" }
 ];
 
 export const MAIN_CATEGORIES = [
-  "Sofa",
-  "Giường",
-  "Tủ",
-  "Bàn",
-  "Ghế"
+  { slug: "sofa", label: "Sofa" },
+  { slug: "giuong", label: "Giường" },
+  { slug: "tu", label: "Tủ" },
+  { slug: "ban", label: "Bàn" },
+  { slug: "ghe", label: "Ghế" }
 ];
 
 export const SUB_CATEGORIES = [

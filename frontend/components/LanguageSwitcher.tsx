@@ -1,23 +1,49 @@
 "use client";
 
-import { useLanguage } from "@/context/LanguageContext";
-import { LANGUAGES, Language } from "@/types/language";
+import { useLocale } from "next-intl";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Globe } from "lucide-react";
 
+const LANGUAGES = [
+  { code: "vi", label: "Tiếng Việt", flag: "🇻🇳" },
+  { code: "en", label: "English", flag: "🇬🇧" }
+];
+
 export default function LanguageSwitcher() {
-  const { lang, setLang } = useLanguage();
+  const currentLocale = useLocale();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const handleLanguageChange = (newLocale: string) => {
+    if (newLocale === currentLocale) return;
+
+    // Replace locale prefix in current pathname
+    const segments = pathname.split("/");
+    if (segments[1] === "vi" || segments[1] === "en") {
+      segments[1] = newLocale;
+    } else {
+      segments.unshift("", newLocale);
+    }
+
+    const search = searchParams.toString();
+    const query = search ? `?${search}` : "";
+    const newPath = (segments.join("/") || `/${newLocale}`) + query;
+
+    router.push(newPath);
+  };
 
   return (
     <div className="flex items-center gap-1 bg-neutral-100/90 p-1 rounded-xl border border-neutral-200/80">
       <Globe className="w-3.5 h-3.5 text-neutral-400 ml-1.5 hidden sm:inline-block" />
       <div className="flex items-center gap-0.5">
         {LANGUAGES.map((item) => {
-          const isActive = lang === item.code;
+          const isActive = currentLocale === item.code;
           return (
             <button
               key={item.code}
               type="button"
-              onClick={() => setLang(item.code as Language)}
+              onClick={() => handleLanguageChange(item.code)}
               className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 ${
                 isActive
                   ? "bg-white text-neutral-900 shadow-sm"

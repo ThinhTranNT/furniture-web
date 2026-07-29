@@ -11,7 +11,8 @@ import Pagination from "@/components/Pagination";
 import ProductSkeleton from "@/components/ProductSkeleton";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
-import { useLanguage } from "@/context/LanguageContext";
+import { CATEGORIES } from "@/lib/constants";
+import { useTranslations } from "next-intl";
 
 interface ProductsClientProps {
   initialData?: ProductListResponse | null;
@@ -25,7 +26,12 @@ export default function ProductsClient({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+
+  const tProduct = useTranslations("product");
+  const tFilters = useTranslations("filters");
+  const tCat = useTranslations("categories");
+  const tRooms = useTranslations("rooms");
+  const tSub = useTranslations("sub_categories");
 
   const [data, setData] = useState<ProductListResponse | null>(initialData || null);
   const [loading, setLoading] = useState(!initialData);
@@ -157,41 +163,50 @@ export default function ProductsClient({
   const categoryFilter = searchParams.get("category");
   const subCategoryFilter = searchParams.get("sub_category");
 
+  // Format Category display title using slug
+  const getCategoryLabel = (catSlug: string) => {
+    if (tCat.has(catSlug)) {
+      return tCat(catSlug);
+    }
+    const found = CATEGORIES.find((c) => c.slug.toLowerCase() === catSlug.toLowerCase());
+    return found ? found.label : catSlug;
+  };
+
   return (
     <div className="space-y-8">
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200/80 pb-6">
         <div className="space-y-1.5">
           <h1 className="text-3xl sm:text-4xl font-light tracking-tight text-neutral-900">
-            {t("product.list_title")}{" "}
-            <span className="font-semibold">{t("product.list_title_highlight")}</span>
+            {tProduct("list_title")}{" "}
+            <span className="font-semibold">{tProduct("list_title_highlight")}</span>
           </h1>
           <p className="text-sm text-neutral-500 font-light">
             {roomFilter && (
               <span>
-                {t("filters.room")}:{" "}
+                {tFilters("room")}:{" "}
                 <strong className="text-neutral-900">
-                  {t(`rooms.${roomFilter}`) || roomFilter}
+                  {tRooms.has(roomFilter) ? tRooms(roomFilter) : roomFilter}
                 </strong>
               </span>
             )}
             {categoryFilter && (
               <span>
                 {" "}
-                {t("filters.category")}: <strong className="text-neutral-900">{categoryFilter}</strong>
+                {tFilters("category")}: <strong className="text-neutral-900">{getCategoryLabel(categoryFilter)}</strong>
               </span>
             )}
             {subCategoryFilter && (
               <span>
                 {" "}
-                {t("filters.sub_category")}:{" "}
+                {tFilters("sub_category")}:{" "}
                 <strong className="text-neutral-900">
-                  {t(`sub_categories.${subCategoryFilter}`) || subCategoryFilter}
+                  {tSub.has(subCategoryFilter) ? tSub(subCategoryFilter) : subCategoryFilter}
                 </strong>
               </span>
             )}
             {!roomFilter && !categoryFilter && !subCategoryFilter && (
-              <span>{t("product.list_subtitle")}</span>
+              <span>{tProduct("list_subtitle")}</span>
             )}
           </p>
         </div>
@@ -216,7 +231,7 @@ export default function ProductsClient({
             type="text"
             name="search"
             defaultValue={searchParams.get("search") || ""}
-            placeholder={t("filters.search_placeholder")}
+            placeholder={tFilters("search_placeholder")}
             className="w-full pl-9 pr-20 py-2.5 bg-neutral-50 hover:bg-neutral-100/80 focus:bg-white border border-neutral-200 focus:border-neutral-900 rounded-xl text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none transition-all shadow-sm"
           />
           <svg
@@ -236,7 +251,7 @@ export default function ProductsClient({
             type="submit"
             className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-white text-[11px] font-semibold rounded-lg transition-colors"
           >
-            {t("filters.search_button")}
+            {tFilters("search_button")}
           </button>
         </form>
       </div>
@@ -258,7 +273,7 @@ export default function ProductsClient({
 
         {data && !loading && (
           <span className="text-xs text-neutral-500 font-medium">
-            {t("product.found_count", { count: data.total_items })}
+            {tProduct("found_count", { count: data.total_items })}
           </span>
         )}
       </div>

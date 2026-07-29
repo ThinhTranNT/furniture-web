@@ -1,40 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { Product } from "@/types/product";
+import { Product, Room } from "@/types/product";
 import { formatVND } from "@/lib/format";
-import { ArrowLeft, CheckCircle2, XCircle, Tag } from "lucide-react";
+import { ArrowLeft, CheckCircle2, XCircle, Tag, Info } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations, useLocale } from "next-intl";
 
 interface ProductDetailClientProps {
   product: Product;
 }
 
 export default function ProductDetailClient({ product }: ProductDetailClientProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("product");
+  const tCat = useTranslations("categories");
+  const tRooms = useTranslations("rooms");
+  const tSub = useTranslations("sub_categories");
+  const locale = useLocale();
 
-  const categoryName = product.category_name || product.category?.name || "Nội thất";
+  const categorySlug = product.category_slug || product.category?.slug;
+  const fallbackCategoryName = product.category_name || product.category?.name || "Nội thất";
+  const categoryName =
+    categorySlug && tCat.has(categorySlug)
+      ? tCat(categorySlug)
+      : fallbackCategoryName;
 
   const roomItems =
     product.rooms && product.rooms.length > 0
-      ? product.rooms.map((r) => ({ slug: r.slug, name: t(`rooms.${r.slug}`) || r.name }))
+      ? product.rooms.map((r: Room) => ({ slug: r.slug, name: tRooms.has(r.slug) ? tRooms(r.slug) : r.name }))
       : product.room_slugs && product.room_slugs.length > 0
-      ? product.room_slugs.map((slug) => ({ slug, name: t(`rooms.${slug}`) }))
+      ? product.room_slugs.map((slug: string) => ({ slug, name: tRooms.has(slug) ? tRooms(slug) : slug }))
       : [];
 
-  const subCategoryLabel = product.sub_category ? t(`sub_categories.${product.sub_category}`) : null;
+  const subCategoryLabel = product.sub_category
+    ? tSub.has(product.sub_category)
+      ? tSub(product.sub_category)
+      : product.sub_category
+    : null;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Back Button */}
       <div>
         <Link
-          href="/products"
+          href={`/${locale}/products`}
           className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-600 hover:text-neutral-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{t("product.back_to_list")}</span>
+          <span>{t("back_to_list")}</span>
         </Link>
       </div>
 
@@ -71,14 +84,22 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               {product.name}
             </h1>
 
+            {/* EN Disclaimer Notice if locale is en */}
+            {locale === "en" && (
+              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                <Info className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{t("vn_data_disclaimer")}</span>
+              </div>
+            )}
+
             {/* Price */}
             <div className="p-4 rounded-2xl bg-neutral-100/70 border border-neutral-200/60 flex items-center justify-between">
               <div>
                 <span className="text-xs uppercase tracking-wider text-neutral-400 font-medium block">
-                  {t("product.price_catalog")}
+                  {t("price_catalog")}
                 </span>
                 <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900">
-                  {formatVND(product.price, t("product.contact"))}
+                  {formatVND(product.price, t("contact"))}
                 </span>
               </div>
 
@@ -92,12 +113,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                 {product.in_stock ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>{t("product.in_stock")}</span>
+                    <span>{t("in_stock")}</span>
                   </>
                 ) : (
                   <>
                     <XCircle className="w-4 h-4 text-neutral-500" />
-                    <span>{t("product.out_of_stock")}</span>
+                    <span>{t("out_of_stock")}</span>
                   </>
                 )}
               </div>
@@ -115,10 +136,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           {roomItems.length > 0 && (
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                {t("product.suitable_rooms")}
+                {t("suitable_rooms")}
               </h4>
               <div className="flex flex-wrap gap-2">
-                {roomItems.map((r) => (
+                {roomItems.map((r: { slug: string; name: string }) => (
                   <span
                     key={r.slug}
                     className="px-3 py-1.5 bg-white border border-neutral-200 rounded-xl text-xs font-medium text-neutral-800 shadow-sm"
@@ -136,25 +157,25 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                 <Tag className="w-4 h-4 text-brand-600" />
-                <span>{t("product.specifications")}</span>
+                <span>{t("specifications")}</span>
               </h3>
 
               <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden divide-y divide-neutral-100 text-xs">
                 {product.dimensions && (
                   <div className="grid grid-cols-3 p-3.5">
-                    <span className="font-medium text-neutral-500">{t("product.dimensions")}</span>
+                    <span className="font-medium text-neutral-500">{t("dimensions")}</span>
                     <span className="col-span-2 font-semibold text-neutral-900">{product.dimensions}</span>
                   </div>
                 )}
                 {product.material && (
                   <div className="grid grid-cols-3 p-3.5">
-                    <span className="font-medium text-neutral-500">{t("product.material")}</span>
+                    <span className="font-medium text-neutral-500">{t("material")}</span>
                     <span className="col-span-2 font-semibold text-neutral-900">{product.material}</span>
                   </div>
                 )}
                 {product.color && (
                   <div className="grid grid-cols-3 p-3.5">
-                    <span className="font-medium text-neutral-500">{t("product.color")}</span>
+                    <span className="font-medium text-neutral-500">{t("color")}</span>
                     <span className="col-span-2 font-semibold text-neutral-900">{product.color}</span>
                   </div>
                 )}

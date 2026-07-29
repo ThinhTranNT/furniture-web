@@ -1,7 +1,7 @@
 "use client";
 
 import { SearchX, RotateCcw } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations } from "next-intl";
 
 interface EmptyStateProps {
   onResetFilters?: () => void;
@@ -12,7 +12,7 @@ export default function EmptyState({
   onResetFilters,
   message,
 }: EmptyStateProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("empty");
 
   return (
     <div className="bg-white border border-neutral-200 rounded-2xl p-12 text-center max-w-lg mx-auto my-8 shadow-sm space-y-5">
@@ -21,9 +21,9 @@ export default function EmptyState({
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-lg font-semibold text-neutral-900">{t("empty.title")}</h3>
+        <h3 className="text-lg font-semibold text-neutral-900">{t("title")}</h3>
         <p className="text-sm text-neutral-500 font-light leading-relaxed">
-          {message || t("empty.subtitle")}
+          {message || t("subtitle")}
         </p>
       </div>
 
@@ -33,7 +33,7 @@ export default function EmptyState({
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-medium rounded-xl shadow-sm transition-all"
         >
           <RotateCcw className="w-4 h-4" />
-          <span>{t("empty.reset_button")}</span>
+          <span>{t("reset_button")}</span>
         </button>
       )}
     </div>

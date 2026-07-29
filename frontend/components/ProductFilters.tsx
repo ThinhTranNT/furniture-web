@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, Filter, RotateCcw, ArrowUpDown } from "lucide-react";
-import { CATEGORIES, ROOMS, SUB_CATEGORIES, SORT_OPTIONS } from "@/lib/constants";
-import { useLanguage } from "@/context/LanguageContext";
+import { RotateCcw } from "lucide-react";
+import { CATEGORIES, ROOMS, SUB_CATEGORIES } from "@/lib/constants";
+import { useTranslations } from "next-intl";
 
 interface ProductFiltersProps {
   initialSearch?: string;
@@ -30,7 +30,11 @@ export default function ProductFilters({
   onFilterChange,
   onResetFilters,
 }: ProductFiltersProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("filters");
+  const tCat = useTranslations("categories");
+  const tRooms = useTranslations("rooms");
+  const tSub = useTranslations("sub_categories");
+
   const [search, setSearch] = useState(initialSearch);
   const [category, setCategory] = useState(initialCategory);
   const [room, setRoom] = useState(initialRoom);
@@ -73,14 +77,14 @@ export default function ProductFilters({
       {/* Reset Filter Button Row (if any filter is active) */}
       {hasActiveFilters && (
         <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-          <span className="text-xs text-neutral-500 font-medium">{t("filters.active_filters")}</span>
+          <span className="text-xs text-neutral-500 font-medium">{t("active_filters")}</span>
           <button
             type="button"
             onClick={onResetFilters}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>{t("filters.reset_filters")}</span>
+            <span>{t("reset_filters")}</span>
           </button>
         </div>
       )}
@@ -90,17 +94,17 @@ export default function ProductFilters({
         {/* Category Select */}
         <div className="relative">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
-            {t("filters.category")}
+            {t("category")}
           </label>
           <select
             value={category}
             onChange={(e) => handleCategoryChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
           >
-            <option value="">{t("filters.all_categories")}</option>
+            <option value="">{t("all_categories")}</option>
             {CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
+              <option key={cat.slug} value={cat.slug}>
+                {tCat.has(cat.slug) ? tCat(cat.slug) : cat.label}
               </option>
             ))}
           </select>
@@ -109,17 +113,17 @@ export default function ProductFilters({
         {/* Room Select */}
         <div className="relative">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
-            {t("filters.room")}
+            {t("room")}
           </label>
           <select
             value={room}
             onChange={(e) => handleRoomChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
           >
-            <option value="">{t("filters.all_rooms")}</option>
+            <option value="">{t("all_rooms")}</option>
             {ROOMS.map((r) => (
               <option key={r.slug} value={r.slug}>
-                {t(`rooms.${r.slug}`) || r.label}
+                {tRooms.has(r.slug) ? tRooms(r.slug) : r.label}
               </option>
             ))}
           </select>
@@ -128,17 +132,17 @@ export default function ProductFilters({
         {/* Sub-Category Select */}
         <div className="relative">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
-            {t("filters.sub_category")}
+            {t("sub_category")}
           </label>
           <select
             value={subCategory}
             onChange={(e) => handleSubCategoryChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
           >
-            <option value="">{t("filters.all_sub_categories")}</option>
+            <option value="">{t("all_sub_categories")}</option>
             {SUB_CATEGORIES.map((sub) => (
               <option key={sub.slug} value={sub.slug}>
-                {t(`sub_categories.${sub.slug}`) || sub.label}
+                {tSub.has(sub.slug) ? tSub(sub.slug) : sub.label}
               </option>
             ))}
           </select>
@@ -147,17 +151,17 @@ export default function ProductFilters({
         {/* Sort Select */}
         <div className="relative">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
-            {t("filters.sort")}
+            {t("sort")}
           </label>
           <select
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
           >
-            <option value="">{t("filters.sort_default")}</option>
-            <option value="price_asc">{t("filters.sort_price_asc")}</option>
-            <option value="price_desc">{t("filters.sort_price_desc")}</option>
-            <option value="newest">{t("filters.sort_newest")}</option>
+            <option value="">{t("sort_default")}</option>
+            <option value="price_asc">{t("sort_price_asc")}</option>
+            <option value="price_desc">{t("sort_price_desc")}</option>
+            <option value="newest">{t("sort_newest")}</option>
           </select>
         </div>
       </div>

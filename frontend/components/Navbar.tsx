@@ -5,28 +5,34 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Menu, X, Sofa } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations, useLocale } from "next-intl";
 
 function NavLinksContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+  const tNav = useTranslations("nav");
+  const tRooms = useTranslations("rooms");
+  const tSub = useTranslations("sub_categories");
+  const locale = useLocale();
+
+  const getUrl = (path: string) => `/${locale}${path}`;
 
   const navLinks = [
-    { label: t("nav.products"), href: "/products" },
-    { label: t("rooms.living-room"), href: "/products?room=living-room", room: "living-room" },
-    { label: t("rooms.dining-room"), href: "/products?room=dining-room", room: "dining-room" },
-    { label: t("rooms.bedroom"), href: "/products?room=bedroom", room: "bedroom" },
-    { label: t("rooms.office"), href: "/products?room=office", room: "office" },
-    { label: t("rooms.outdoor"), href: "/products?room=outdoor", room: "outdoor" },
-    { label: t("sub_categories.accessories"), href: "/products?sub_category=accessories", subCategory: "accessories" },
+    { label: tNav("products"), href: getUrl("/products"), rawPath: "/products" },
+    { label: tRooms("living-room"), href: getUrl("/products?room=living-room"), room: "living-room" },
+    { label: tRooms("dining-room"), href: getUrl("/products?room=dining-room"), room: "dining-room" },
+    { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
+    { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
+    { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
+    { label: tSub("accessories"), href: getUrl("/products?sub_category=accessories"), subCategory: "accessories" },
   ];
 
   const currentRoom = searchParams.get("room");
   const currentSubCategory = searchParams.get("sub_category");
 
   const isLinkActive = (link: (typeof navLinks)[0]) => {
-    if (link.href === "/products" && pathname === "/products" && !currentRoom && !currentSubCategory) {
+    const productsPath = getUrl("/products");
+    if (link.rawPath === "/products" && pathname === productsPath && !currentRoom && !currentSubCategory) {
       return true;
     }
     if (link.room && currentRoom === link.room) {
@@ -63,23 +69,29 @@ function NavLinksContent() {
 function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+  const tNav = useTranslations("nav");
+  const tRooms = useTranslations("rooms");
+  const tSub = useTranslations("sub_categories");
+  const locale = useLocale();
+
+  const getUrl = (path: string) => `/${locale}${path}`;
 
   const navLinks = [
-    { label: t("nav.products"), href: "/products" },
-    { label: t("rooms.living-room"), href: "/products?room=living-room", room: "living-room" },
-    { label: t("rooms.dining-room"), href: "/products?room=dining-room", room: "dining-room" },
-    { label: t("rooms.bedroom"), href: "/products?room=bedroom", room: "bedroom" },
-    { label: t("rooms.office"), href: "/products?room=office", room: "office" },
-    { label: t("rooms.outdoor"), href: "/products?room=outdoor", room: "outdoor" },
-    { label: t("sub_categories.accessories"), href: "/products?sub_category=accessories", subCategory: "accessories" },
+    { label: tNav("products"), href: getUrl("/products"), rawPath: "/products" },
+    { label: tRooms("living-room"), href: getUrl("/products?room=living-room"), room: "living-room" },
+    { label: tRooms("dining-room"), href: getUrl("/products?room=dining-room"), room: "dining-room" },
+    { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
+    { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
+    { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
+    { label: tSub("accessories"), href: getUrl("/products?sub_category=accessories"), subCategory: "accessories" },
   ];
 
   const currentRoom = searchParams.get("room");
   const currentSubCategory = searchParams.get("sub_category");
 
   const isLinkActive = (link: (typeof navLinks)[0]) => {
-    if (link.href === "/products" && pathname === "/products" && !currentRoom && !currentSubCategory) {
+    const productsPath = getUrl("/products");
+    if (link.rawPath === "/products" && pathname === productsPath && !currentRoom && !currentSubCategory) {
       return true;
     }
     if (link.room && currentRoom === link.room) {
@@ -116,13 +128,14 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const locale = useLocale();
 
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
+          <Link href={`/${locale}`} className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center shadow-md group-hover:bg-brand-600 transition-colors">
               <Sofa className="w-5 h-5" />
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations } from "next-intl";
 
 interface PaginationProps {
   currentPage: number;
@@ -16,7 +16,7 @@ export default function Pagination({
   totalItems,
   onPageChange,
 }: PaginationProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("pagination");
 
   if (totalPages <= 1) return null;
 
@@ -24,7 +24,7 @@ export default function Pagination({
     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 border-t border-neutral-200/80">
       {/* Total Items Info */}
       <div className="text-sm text-neutral-500 font-light">
-        {t("pagination.info", {
+        {t("info", {
           current: currentPage,
           total: totalPages,
           items: totalItems,
@@ -37,10 +37,10 @@ export default function Pagination({
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white transition-colors"
-          aria-label={t("pagination.previous")}
+          aria-label={t("previous")}
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>{t("pagination.previous")}</span>
+          <span>{t("previous")}</span>
         </button>
 
         {/* Page numbers indicator pills */}
@@ -93,9 +93,9 @@ export default function Pagination({
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white transition-colors"
-          aria-label={t("pagination.next")}
+          aria-label={t("next")}
         >
-          <span>{t("pagination.next")}</span>
+          <span>{t("next")}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

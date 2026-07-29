@@ -5,27 +5,35 @@ import Image from "next/image";
 import { Product } from "@/types/product";
 import { formatVND } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTranslations, useLocale } from "next-intl";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
-  const { t } = useLanguage();
+  const t = useTranslations("product");
+  const tCat = useTranslations("categories");
+  const tRooms = useTranslations("rooms");
+  const locale = useLocale();
 
   const imageUrl =
     product.primary_image_url ||
     (product.images && product.images.length > 0 ? product.images[0].image_url : "") ||
     "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80";
 
-  const categoryName = product.category_name || product.category?.name || "Nội thất";
+  const categorySlug = product.category_slug || product.category?.slug;
+  const fallbackCategoryName = product.category_name || product.category?.name || "Nội thất";
+  const categoryName =
+    categorySlug && tCat.has(categorySlug)
+      ? tCat(categorySlug)
+      : fallbackCategoryName;
 
   const roomNames =
     product.rooms && product.rooms.length > 0
-      ? product.rooms.map((r) => t(`rooms.${r.slug}`) || r.name).join(", ")
+      ? product.rooms.map((r) => tRooms.has(r.slug) ? tRooms(r.slug) : r.name).join(", ")
       : product.room_slugs && product.room_slugs.length > 0
-      ? product.room_slugs.map((slug) => t(`rooms.${slug}`)).join(", ")
+      ? product.room_slugs.map((slug) => tRooms.has(slug) ? tRooms(slug) : slug).join(", ")
       : "";
 
   return (
@@ -45,12 +53,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="flex flex-wrap gap-1.5">
             {product.is_featured && (
               <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-brand-600 text-white rounded-md shadow-sm">
-                {t("product.featured")}
+                {t("featured")}
               </span>
             )}
             {product.is_best_seller && (
               <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-amber-500 text-white rounded-md shadow-sm">
-                {t("product.best_seller")}
+                {t("best_seller")}
               </span>
             )}
           </div>
@@ -62,7 +70,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                 : "bg-neutral-800/90 text-neutral-300 backdrop-blur-sm"
             }`}
           >
-            {product.in_stock ? t("product.in_stock") : t("product.out_of_stock")}
+            {product.in_stock ? t("in_stock") : t("out_of_stock")}
           </span>
         </div>
       </div>
@@ -95,18 +103,18 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-medium">
-              {t("product.price_label")}
+              {t("price_label")}
             </span>
             <span className="text-lg font-bold text-neutral-900">
-              {formatVND(product.price, t("product.contact"))}
+              {formatVND(product.price, t("contact"))}
             </span>
           </div>
 
           <Link
-            href={`/product/${product.id}`}
+            href={`/${locale}/product/${product.id}`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-700 group-hover:text-brand-600 bg-neutral-100 group-hover:bg-brand-50 px-3 py-2 rounded-lg transition-colors"
           >
-            <span>{t("product.detail")}</span>
+            <span>{t("detail")}</span>
             <ArrowUpRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
           </Link>
         </div>

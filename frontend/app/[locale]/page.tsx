@@ -6,10 +6,17 @@ import { getProducts } from "@/lib/api";
 import { Product } from "@/types/product";
 import { Sparkles, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 export const revalidate = 0;
 
-export default async function HomePage() {
+export default async function HomePage({
+  params: { locale },
+}: {
+  params: { locale: string };
+}) {
+  const t = await getTranslations({ locale, namespace: "featured" });
+
   let featuredProducts: Product[] = [];
   try {
     const data = await getProducts({ featured: true, limit: 8 });
@@ -29,18 +36,19 @@ export default async function HomePage() {
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-brand-600">
               <Sparkles className="w-3.5 h-3.5" />
-              Nổi Bật
+              {t("badge")}
             </span>
             <h2 className="text-3xl sm:text-4xl font-light tracking-tight text-neutral-900">
-              Sản Phẩm <span className="font-semibold">Nổi Bật Nhất</span>
+              {t("title_prefix")}{" "}
+              <span className="font-semibold">{t("title_highlight")}</span>
             </h2>
           </div>
 
           <Link
-            href="/products?featured=true"
+            href={`/${locale}/products?featured=true`}
             className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-700 hover:text-brand-600 transition-colors group"
           >
-            <span>Xem tất cả sản phẩm nổi bật</span>
+            <span>{t("view_all")}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -49,7 +57,7 @@ export default async function HomePage() {
           <ProductGrid products={featuredProducts} />
         ) : (
           <div className="text-center py-12 text-neutral-400 font-light">
-            Đang cập nhật danh sách sản phẩm nổi bật...
+            {t("updating")}
           </div>
         )}
       </section>
