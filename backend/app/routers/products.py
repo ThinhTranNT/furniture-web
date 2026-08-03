@@ -2,10 +2,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.schemas.product import ProductResponse, ProductListResponse, ProductQueryParams
+from app.schemas.product import ProductResponse, ProductListResponse, ProductQueryParams, ProductCreate, ProductUpdate
+from app.core.auth import require_admin_key
 from app.services.product_service import ProductService
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
+
+def service_error(exc):
+    detail = str(exc)
+    raise HTTPException(status_code=status.HTTP_409_CONFLICT if "Slug" in detail else status.HTTP_400_BAD_REQUEST, detail=detail)
 
 @router.get("", response_model=ProductListResponse, summary="Retrieve catalog products")
 async def get_products(
@@ -59,3 +64,20 @@ async def get_product_by_id(
         )
 
     return ProductResponse.from_orm_model(product)
+
+@router.post("", response_model=ProductResponse, dependencies=[Depends(require_admin_key)], status_code=201)
+async def create_product(data: ProductCreate, db: AsyncSession = Depends(get_db)):
+    try: return ProductResponse.from_orm_model(await ProductService.create_product(db, data))
+    except ValueError as exc: service_error(exc)
+
+@router.patch("/{product_id}", response_model=ProductResponse, dependencies=[Depends(require_admin_key)])
+async def update_product(product_id: int, data: ProductUpdate, db: AsyncSession = Depends(get_db)):
+    try:
+        product = await ProductService.update_product(db, product_id, data)
+        if not product: raise HTTPException(status_code=404, detail="Product not found")
+        return ProductResponse.from_orm_model(product)
+    except ValueError as exc: service_error(exc)
+
+@router.delete("/{product_id}", status_code=204, dependencies=[Depends(require_admin_key)])
+async def delete_product(product_id: int, db: AsyncSession = Depends(get_db)):
+    if not await ProductService.delete_product(db, product_id): raise HTTPException(status_code=404, detail="Product not found")

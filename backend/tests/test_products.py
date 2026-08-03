@@ -9,6 +9,7 @@ from app.models.room import Room
 from app.models.product import Product
 from app.models.product_room import ProductRoom
 from app.models.product_image import ProductImage
+from app.core.config import settings
 
 @pytest_asyncio.fixture(autouse=True)
 async def seed_test_data(db_session):
@@ -183,3 +184,36 @@ async def test_get_rooms(client: AsyncClient):
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 4
+
+@pytest.mark.asyncio
+async def test_write_requires_admin_key(client: AsyncClient):
+    assert (await client.post("/api/products", json={"name": "x", "slug": "x", "price": 1})).status_code == 401
+
+@pytest.mark.asyncio
+async def test_product_crud(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    payload = {"name": "Sofa mới", "slug": "sofa-moi", "price": 100, "category_id": 1, "room_ids": [1], "images": [{"image_url": "https://example.com/a.jpg"}]}
+    headers = {"X-Admin-Key": "test-key"}
+    created = await client.post("/api/products", json=payload, headers=headers)
+    assert created.status_code == 201
+    assert created.json()["images"][0]["is_primary"] is True
+    product_id = created.json()["id"]
+    updated = await client.patch(f"/api/products/{product_id}", json={"name": "Sofa sửa"}, headers=headers)
+    assert updated.status_code == 200 and updated.json()["name"] == "Sofa sửa"
+    assert (await client.delete(f"/api/products/{product_id}", headers=headers)).status_code == 204
+    assert (await client.get(f"/api/products/{product_id}")).status_code == 404
+
+@pytest.mark.asyncio
+async def test_product_write_validation_is_atomic(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    payload = {"name": "Invalid", "slug": "invalid-product", "price": 100, "room_ids": [999999]}
+    assert (await client.post("/api/products", json=payload, headers=headers)).status_code == 400
+    assert (await client.get("/api/products?search=Invalid")).json()["total_items"] == 0
+
+    payload["room_ids"] = []
+    payload["images"] = [
+        {"image_url": "https://example.com/a.jpg", "is_primary": True},
+        {"image_url": "https://example.com/b.jpg", "is_primary": True},
+    ]
+    assert (await client.post("/api/products", json=payload, headers=headers)).status_code == 422

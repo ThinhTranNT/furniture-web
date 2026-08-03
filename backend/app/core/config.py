@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     DATABASE_URL: Optional[str] = None
 
     BACKEND_CORS_ORIGINS: Union[str, List[str]] = "http://localhost:3000,http://127.0.0.1:3000"
+    ADMIN_API_KEY: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

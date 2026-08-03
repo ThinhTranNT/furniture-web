@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
 from app.schemas.category import CategoryResponse
 from app.schemas.room import RoomResponse
 
@@ -14,21 +14,61 @@ class ProductImageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class ProductBase(BaseModel):
-    name: str
-    slug: str
+    name: str = Field(min_length=1, max_length=255)
+    slug: str = Field(min_length=1, max_length=255)
     description: Optional[str] = None
-    price: Decimal
-    original_price: Optional[Decimal] = None
+    price: Decimal = Field(ge=0)
+    original_price: Optional[Decimal] = Field(default=None, ge=0)
     category_id: Optional[int] = None
     sub_category: Optional[str] = None
     in_stock: bool = True
     is_featured: bool = False
     is_best_seller: bool = False
-    rating: float = 5.0
+    rating: float = Field(default=5.0, ge=0, le=5)
     dimensions: Optional[str] = None
     material: Optional[str] = None
     color: Optional[str] = None
     specs: Optional[Dict[str, Any]] = None
+
+class ProductImageInput(BaseModel):
+    image_url: AnyHttpUrl
+    is_primary: bool = False
+    display_order: int = Field(default=0, ge=0)
+
+class ProductCreate(ProductBase):
+    room_ids: List[int] = Field(default_factory=list)
+    images: List[ProductImageInput] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def one_primary(self):
+        if sum(image.is_primary for image in self.images) > 1:
+            raise ValueError("Only one image can be primary")
+        return self
+
+class ProductUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    slug: Optional[str] = Field(default=None, min_length=1, max_length=255)
+    description: Optional[str] = None
+    price: Optional[Decimal] = Field(default=None, ge=0)
+    original_price: Optional[Decimal] = Field(default=None, ge=0)
+    category_id: Optional[int] = None
+    sub_category: Optional[str] = None
+    room_ids: Optional[List[int]] = None
+    images: Optional[List[ProductImageInput]] = None
+    in_stock: Optional[bool] = None
+    is_featured: Optional[bool] = None
+    is_best_seller: Optional[bool] = None
+    rating: Optional[float] = Field(default=None, ge=0, le=5)
+    dimensions: Optional[str] = None
+    material: Optional[str] = None
+    color: Optional[str] = None
+    specs: Optional[Dict[str, Any]] = None
+
+    @model_validator(mode="after")
+    def one_primary(self):
+        if self.images and sum(image.is_primary for image in self.images) > 1:
+            raise ValueError("Only one image can be primary")
+        return self
 
 class ProductResponse(ProductBase):
     id: int

@@ -9,9 +9,72 @@ from app.models.product import Product
 from app.models.category import Category
 from app.models.room import Room
 from app.models.product_room import ProductRoom
-from app.schemas.product import ProductQueryParams
+from app.models.product_image import ProductImage
+from app.schemas.product import ProductQueryParams, ProductCreate, ProductUpdate
 
 class ProductService:
+    @staticmethod
+    async def _relations(db, category_id, room_ids):
+        if category_id is not None:
+            if not await db.get(Category, category_id):
+                raise ValueError("Category not found")
+        rooms = []
+        if room_ids is not None:
+            rooms = list((await db.execute(select(Room).where(Room.id.in_(room_ids)))).scalars())
+            if len(rooms) != len(set(room_ids)):
+                raise ValueError("Room not found")
+        return rooms
+
+    @staticmethod
+    def _images(images):
+        result = [
+            ProductImage(
+                image_url=str(image.image_url),
+                is_primary=image.is_primary,
+                display_order=image.display_order,
+            )
+            for image in images
+        ]
+        if result and not any(image.is_primary for image in result):
+            result[0].is_primary = True
+        return result
+
+    @staticmethod
+    async def create_product(db: AsyncSession, data: ProductCreate):
+        if await db.scalar(select(Product.id).where(Product.slug == data.slug)): raise ValueError("Slug already exists")
+        rooms = await ProductService._relations(db, data.category_id, data.room_ids)
+        values = data.model_dump(exclude={"room_ids", "images"})
+        product = Product(**values, rooms=rooms, images=ProductService._images(data.images))
+        db.add(product)
+        try: await db.commit()
+        except Exception: await db.rollback(); raise
+        return await ProductService.get_product_by_id(db, product.id)
+
+    @staticmethod
+    async def update_product(db: AsyncSession, product_id: int, data: ProductUpdate):
+        product = await ProductService.get_product_by_id(db, product_id)
+        if not product: return None
+        values = data.model_dump(exclude_unset=True, exclude={"room_ids", "images"})
+        if "slug" in values and values["slug"] != product.slug and await db.scalar(select(Product.id).where(Product.slug == values["slug"], Product.id != product_id)):
+            raise ValueError("Slug already exists")
+        if "category_id" in values or data.room_ids is not None:
+            rooms = await ProductService._relations(db, values.get("category_id", product.category_id), data.room_ids)
+            if data.room_ids is not None: product.rooms = rooms
+        for key, value in values.items(): setattr(product, key, value)
+        if data.images is not None:
+            product.images = ProductService._images(data.images)
+        try: await db.commit()
+        except Exception: await db.rollback(); raise
+        return await ProductService.get_product_by_id(db, product_id)
+
+    @staticmethod
+    async def delete_product(db: AsyncSession, product_id: int):
+        product = await ProductService.get_product_by_id(db, product_id)
+        if not product: return False
+        await db.delete(product)
+        try: await db.commit()
+        except Exception: await db.rollback(); raise
+        return True
     @staticmethod
     async def get_products(
         db: AsyncSession,
