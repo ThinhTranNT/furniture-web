@@ -51,8 +51,12 @@ export default function ProductFilters({
   }, [initialSearch, initialCategory, initialRoom, initialSubCategory, initialSort]);
 
   const handleCategoryChange = (val: string) => {
+    const nextSubCategory = !val || SUB_CATEGORIES.some((sub) => sub.slug === subCategory && sub.category === val)
+      ? subCategory
+      : "";
     setCategory(val);
-    onFilterChange({ search, category: val, room, sub_category: subCategory, sort });
+    setSubCategory(nextSubCategory);
+    onFilterChange({ search, category: val, room, sub_category: nextSubCategory, sort });
   };
 
   const handleRoomChange = (val: string) => {
@@ -140,7 +144,7 @@ export default function ProductFilters({
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
           >
             <option value="">{t("all_sub_categories")}</option>
-            {SUB_CATEGORIES.map((sub) => (
+            {SUB_CATEGORIES.filter((sub) => !category || sub.category === category).map((sub) => (
               <option key={sub.slug} value={sub.slug}>
                 {tSub.has(sub.slug) ? tSub(sub.slug) : sub.label}
               </option>

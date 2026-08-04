@@ -19,16 +19,6 @@ export const ROOM_MAP: Record<string, string> = {
   "outdoor": "Ngoài Trời",
 };
 
-export const SUB_CATEGORY_MAP: Record<string, string> = {
-  accessories: "Phụ kiện",
-  lighting: "Đèn trang trí",
-  decoration: "Đồ trang trí",
-};
-
 export function getRoomLabel(roomKey: string): string {
   return ROOM_MAP[roomKey] || roomKey;
-}
-
-export function getSubCategoryLabel(subKey: string): string {
-  return SUB_CATEGORY_MAP[subKey] || subKey;
 }

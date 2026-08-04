@@ -37,7 +37,7 @@ class Product(Base):
     rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
 
     dimensions: Mapped[str | None] = mapped_column(String(100), nullable=True)
-    material: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    material: Mapped[str | None] = mapped_column(Text, nullable=True)
     color: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
     specs: Mapped[Dict[str, Any] | None] = mapped_column(

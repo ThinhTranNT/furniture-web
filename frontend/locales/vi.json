@@ -84,6 +84,8 @@
     "dimensions": "Kích thước",
     "material": "Chất liệu",
     "color": "Màu sắc",
+    "variants": "Tùy chọn và giá",
+    "current_variant": "Giá đang hiển thị",
     "found_count": "Tìm thấy {count} sản phẩm",
     "vn_data_disclaimer": "Thông tin chi tiết sản phẩm hiện tại chỉ có phiên bản tiếng Việt."
   },
@@ -105,10 +107,16 @@
     "active_filters": "Bộ lọc đang áp dụng"
   },
   "sub_categories": {
-    "accessories": "Phụ kiện",
-    "lighting": "Đèn trang trí",
-    "decoration": "Đồ trang trí"
-  },
+      "straight-sofa": "Sofa băng & văng",
+      "sectional-corner-sofa": "Sofa góc (L & U)",
+      "sofa-set": "Bộ ghế sofa",
+      "sofa-bed": "Sofa giường",
+      "dining-table-set": "Bộ bàn ăn",
+      "coffee-table": "Bàn trà",
+      "bed": "Giường ngủ",
+      "dressing-table-nightstand": "Bàn trang điểm & Tủ đầu giường",
+      "armchair-lounge-chair": "Ghế Armchair & Thư giãn"
+    },
   "empty": {
     "title": "Không tìm thấy sản phẩm",
     "subtitle": "Rất tiếc, chúng tôi không tìm thấy sản phẩm phù hợp với bộ lọc của bạn.",

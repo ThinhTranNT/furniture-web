@@ -12,7 +12,6 @@ function NavLinksContent() {
   const searchParams = useSearchParams();
   const tNav = useTranslations("nav");
   const tRooms = useTranslations("rooms");
-  const tSub = useTranslations("sub_categories");
   const locale = useLocale();
 
   const getUrl = (path: string) => `/${locale}${path}`;
@@ -24,7 +23,6 @@ function NavLinksContent() {
     { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
     { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
     { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
-    { label: tSub("accessories"), href: getUrl("/products?sub_category=accessories"), subCategory: "accessories" },
   ];
 
   const currentRoom = searchParams.get("room");
@@ -36,9 +34,6 @@ function NavLinksContent() {
       return true;
     }
     if (link.room && currentRoom === link.room) {
-      return true;
-    }
-    if (link.subCategory && currentSubCategory === link.subCategory) {
       return true;
     }
     return false;
@@ -71,7 +66,6 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
   const searchParams = useSearchParams();
   const tNav = useTranslations("nav");
   const tRooms = useTranslations("rooms");
-  const tSub = useTranslations("sub_categories");
   const locale = useLocale();
 
   const getUrl = (path: string) => `/${locale}${path}`;
@@ -83,7 +77,6 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
     { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
     { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
     { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
-    { label: tSub("accessories"), href: getUrl("/products?sub_category=accessories"), subCategory: "accessories" },
   ];
 
   const currentRoom = searchParams.get("room");
@@ -95,9 +88,6 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
       return true;
     }
     if (link.room && currentRoom === link.room) {
-      return true;
-    }
-    if (link.subCategory && currentSubCategory === link.subCategory) {
       return true;
     }
     return false;

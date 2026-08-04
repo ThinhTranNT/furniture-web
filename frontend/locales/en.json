@@ -84,6 +84,8 @@
     "dimensions": "Dimensions",
     "material": "Material",
     "color": "Color",
+    "variants": "Options and pricing",
+    "current_variant": "Current price",
     "found_count": "Found {count} products",
     "vn_data_disclaimer": "Product information is currently available in Vietnamese only."
   },
@@ -105,10 +107,16 @@
     "active_filters": "Active Filters"
   },
   "sub_categories": {
-    "accessories": "Accessories",
-    "lighting": "Lighting",
-    "decoration": "Decoration"
-  },
+      "straight-sofa": "Straight Sofa",
+      "sectional-corner-sofa": "Sectional & Corner Sofa",
+      "sofa-set": "Sofa Set",
+      "sofa-bed": "Sofa Bed",
+      "dining-table-set": "Dining Table Set",
+      "coffee-table": "Coffee Table",
+      "bed": "Bed",
+      "dressing-table-nightstand": "Dressing Table & Nightstand",
+      "armchair-lounge-chair": "Armchair & Lounge Chair"
+    },
   "empty": {
     "title": "No products found",
     "subtitle": "Sorry, we could not find any products matching your active filters.",

@@ -26,9 +26,15 @@ export const MAIN_CATEGORIES = [
 ];
 
 export const SUB_CATEGORIES = [
-  { slug: "accessories", label: "Phụ kiện" },
-  { slug: "lighting", label: "Đèn chiếu sáng" },
-  { slug: "decoration", label: "Đồ trang trí" }
+  { slug: "straight-sofa", label: "Sofa băng & văng", category: "sofa" },
+  { slug: "sectional-corner-sofa", label: "Sofa góc (L & U)", category: "sofa" },
+  { slug: "sofa-set", label: "Bộ ghế sofa", category: "sofa" },
+  { slug: "sofa-bed", label: "Sofa giường", category: "sofa" },
+  { slug: "dining-table-set", label: "Bộ bàn ăn", category: "ban" },
+  { slug: "coffee-table", label: "Bàn trà", category: "ban" },
+  { slug: "bed", label: "Giường ngủ", category: "giuong" },
+  { slug: "dressing-table-nightstand", label: "Bàn trang điểm & Tủ đầu giường", category: "giuong" },
+  { slug: "armchair-lounge-chair", label: "Ghế Armchair & Thư giãn", category: "ghe" }
 ];
 
 export const SORT_OPTIONS = [

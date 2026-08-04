@@ -62,7 +62,7 @@ def upgrade() -> None:
         sa.Column('is_best_seller', sa.Boolean(), server_default=sa.text('false'), nullable=False),
         sa.Column('rating', sa.Float(), server_default='5.0', nullable=False),
         sa.Column('dimensions', sa.String(length=100), nullable=True),
-        sa.Column('material', sa.String(length=100), nullable=True),
+        sa.Column('material', sa.Text(), nullable=True),
         sa.Column('color', sa.String(length=50), nullable=True),
         sa.Column('specs', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),

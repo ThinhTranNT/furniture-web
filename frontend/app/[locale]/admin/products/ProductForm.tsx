@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { X } from 'lucide-react';
+import { SUB_CATEGORIES } from '@/lib/constants';
 import { Category, Product, Room } from '@/types/product';
 
 export default function ProductForm({
@@ -20,15 +22,19 @@ export default function ProductForm({
 }) {
   const [roomIds, setRoomIds] = useState(product?.rooms.map((room) => room.id) || []);
   const [imageUrls, setImageUrls] = useState(product?.images.map((image) => image.image_url).join('\n') || '');
+  const [categoryId, setCategoryId] = useState(product?.category_id ? String(product.category_id) : '');
+  const [subCategory, setSubCategory] = useState(product?.sub_category || '');
+  const categorySlug = categories.find((category) => String(category.id) === categoryId)?.slug;
+  const subCategories = SUB_CATEGORIES.filter((item) => item.category === categorySlug);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const images = imageUrls.split('\n').map((url) => url.trim()).filter(Boolean).map((image_url, index) => ({
-      image_url,
-      is_primary: index === 0,
-      display_order: index,
-    }));
+    const specs = { ...(product?.specs || {}) };
+    const sku = String(form.get('sku') || '').trim();
+    if (sku) specs.sku = sku;
+    else delete specs.sku;
+
     onSave({
       name: form.get('name'),
       slug: form.get('slug'),
@@ -36,44 +42,84 @@ export default function ProductForm({
       price: Number(form.get('price')),
       original_price: form.get('original_price') ? Number(form.get('original_price')) : null,
       category_id: form.get('category_id') ? Number(form.get('category_id')) : null,
+      sub_category: form.get('sub_category') || null,
       room_ids: roomIds,
-      images,
+      dimensions: form.get('dimensions') || null,
+      material: form.get('material') || null,
+      color: form.get('color') || null,
+      rating: Number(form.get('rating')),
+      specs,
+      images: imageUrls.split('\n').map((url) => url.trim()).filter(Boolean).map((image_url, index) => ({
+        image_url,
+        is_primary: index === 0,
+        display_order: index,
+      })),
       in_stock: form.has('in_stock'),
       is_featured: form.has('is_featured'),
       is_best_seller: form.has('is_best_seller'),
     });
   }
 
-  const inputClass = 'rounded border p-2';
+  const inputClass = 'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200';
   return (
-    <div className="fixed inset-0 z-[60] overflow-auto bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="product-form-title">
-      <form onSubmit={submit} className="mx-auto grid max-w-2xl gap-3 rounded bg-white p-6">
-        <h2 id="product-form-title" className="text-xl font-bold">{product ? 'Sửa' : 'Thêm'} sản phẩm</h2>
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="product-form-title">
+      <form onSubmit={submit} className="mx-auto my-4 max-w-5xl overflow-hidden rounded-2xl bg-neutral-50 shadow-2xl">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Sản phẩm</p>
+            <h2 id="product-form-title" className="text-xl font-bold">{product ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h2>
+          </div>
+          <button type="button" onClick={onCancel} className="rounded-full p-2 hover:bg-neutral-100" aria-label="Đóng"><X className="h-5 w-5" /></button>
+        </header>
 
-        <label className="grid gap-1">Tên<input name="name" required maxLength={255} className={inputClass} defaultValue={product?.name} /></label>
-        <label className="grid gap-1">Slug<input name="slug" required maxLength={255} className={inputClass} defaultValue={product?.slug} /></label>
-        <label className="grid gap-1">Mô tả<textarea name="description" className={inputClass} defaultValue={product?.description || ''} /></label>
-        <label className="grid gap-1">Giá<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /></label>
-        <label className="grid gap-1">Giá gốc<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /></label>
-        <label className="grid gap-1">Danh mục<select name="category_id" className={inputClass} defaultValue={product?.category_id || ''}><option value="">Không danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <div className="grid gap-6 p-6 lg:grid-cols-2">
+          <section className="grid content-start gap-4 rounded-2xl border bg-white p-5">
+            <h3 className="font-semibold">Thông tin chính</h3>
+            <label className="grid gap-1.5 text-sm font-medium">Tên sản phẩm<input name="name" required maxLength={255} className={inputClass} defaultValue={product?.name} /></label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">SKU<input name="sku" maxLength={100} className={inputClass} defaultValue={String(product?.specs?.sku || '')} /></label>
+              <label className="grid gap-1.5 text-sm font-medium">Slug<input name="slug" required maxLength={255} className={inputClass} defaultValue={product?.slug} /></label>
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">Mô tả<textarea name="description" className={`${inputClass} min-h-44 resize-y`} defaultValue={product?.description || ''} /></label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">Giá<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Nhập 0 để hiển thị “Liên hệ”</span></label>
+              <label className="grid gap-1.5 text-sm font-medium">Giá gốc<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /></label>
+            </div>
+          </section>
 
-        <fieldset className="grid grid-cols-2 gap-2 rounded border p-3">
-          <legend className="px-1">Phòng</legend>
-          {rooms.map((room) => <label key={room.id}><input type="checkbox" checked={roomIds.includes(room.id)} onChange={(event) => setRoomIds(event.target.checked ? [...roomIds, room.id] : roomIds.filter((id) => id !== room.id))} /> {room.name}</label>)}
-        </fieldset>
+          <section className="grid content-start gap-4 rounded-2xl border bg-white p-5">
+            <h3 className="font-semibold">Phân loại và thông số</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">Danh mục<select name="category_id" className={inputClass} value={categoryId} onChange={(event) => { const id = event.target.value; const slug = categories.find((item) => String(item.id) === id)?.slug; setCategoryId(id); if (!SUB_CATEGORIES.some((item) => item.slug === subCategory && item.category === slug)) setSubCategory(''); }}><option value="">Không danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+              <label className="grid gap-1.5 text-sm font-medium">Danh mục con<select name="sub_category" className={inputClass} value={subCategory} onChange={(event) => setSubCategory(event.target.value)} disabled={!subCategories.length}><option value="">{subCategories.length ? 'Chọn danh mục con' : 'Không có danh mục con'}</option>{subCategories.map((item) => <option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label>
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">Kích thước<input name="dimensions" maxLength={100} className={inputClass} defaultValue={product?.dimensions || ''} /></label>
+            <label className="grid gap-1.5 text-sm font-medium">Chất liệu<textarea name="material" className={`${inputClass} min-h-24 resize-y`} defaultValue={product?.material || ''} /></label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-sm font-medium">Màu sắc<input name="color" maxLength={50} className={inputClass} defaultValue={product?.color || ''} /></label>
+              <label className="grid gap-1.5 text-sm font-medium">Đánh giá<input name="rating" type="number" min="0" max="5" step="0.1" className={inputClass} defaultValue={product?.rating ?? 5} /></label>
+            </div>
+            <fieldset className="grid grid-cols-2 gap-2 rounded-xl border p-3">
+              <legend className="px-1 text-sm font-medium">Phòng phù hợp</legend>
+              {rooms.map((room) => <label className="flex items-center gap-2 text-sm" key={room.id}><input type="checkbox" checked={roomIds.includes(room.id)} onChange={(event) => setRoomIds(event.target.checked ? [...roomIds, room.id] : roomIds.filter((id) => id !== room.id))} /> {room.name}</label>)}
+            </fieldset>
+          </section>
 
-        <label className="grid gap-1">URL ảnh — mỗi dòng một ảnh, dòng đầu là ảnh đại diện<textarea className={`${inputClass} min-h-28`} value={imageUrls} onChange={(event) => setImageUrls(event.target.value)} placeholder="https://example.com/image.jpg" /></label>
-
-        <div className="flex flex-wrap gap-4">
-          <label><input name="in_stock" type="checkbox" defaultChecked={product?.in_stock ?? true} /> Còn hàng</label>
-          <label><input name="is_featured" type="checkbox" defaultChecked={product?.is_featured} /> Nổi bật</label>
-          <label><input name="is_best_seller" type="checkbox" defaultChecked={product?.is_best_seller} /> Bán chạy</label>
+          <section className="grid gap-4 rounded-2xl border bg-white p-5 lg:col-span-2">
+            <h3 className="font-semibold">Hình ảnh và trạng thái</h3>
+            <label className="grid gap-1.5 text-sm font-medium">URL ảnh<textarea className={`${inputClass} min-h-28 resize-y font-mono text-xs`} value={imageUrls} onChange={(event) => setImageUrls(event.target.value)} placeholder="Mỗi dòng một ảnh; dòng đầu là ảnh đại diện" /></label>
+            <div className="flex flex-wrap gap-5 text-sm">
+              <label className="flex items-center gap-2"><input name="in_stock" type="checkbox" defaultChecked={product?.in_stock ?? true} /> Còn hàng</label>
+              <label className="flex items-center gap-2"><input name="is_featured" type="checkbox" defaultChecked={product?.is_featured} /> Nổi bật</label>
+              <label className="flex items-center gap-2"><input name="is_best_seller" type="checkbox" defaultChecked={product?.is_best_seller} /> Bán chạy</label>
+            </div>
+          </section>
         </div>
 
-        <div className="flex justify-end gap-2">
-          <button type="button" disabled={busy} onClick={onCancel}>Hủy</button>
-          <button disabled={busy} className="rounded bg-neutral-900 px-4 py-2 text-white disabled:opacity-50">{busy ? 'Đang lưu…' : 'Lưu'}</button>
-        </div>
+        <footer className="sticky bottom-0 flex justify-end gap-3 border-t bg-white px-6 py-4">
+          <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border px-4 py-2.5 text-sm font-medium">Hủy</button>
+          <button disabled={busy} className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Đang lưu…' : 'Lưu sản phẩm'}</button>
+        </footer>
       </form>
     </div>
   );

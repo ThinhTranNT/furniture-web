@@ -36,7 +36,21 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     ? tSub.has(product.sub_category)
       ? tSub(product.sub_category)
       : product.sub_category
+    : typeof product.specs?.child_category === "string"
+    ? product.specs.child_category
     : null;
+  const sku = typeof product.specs?.sku === "string" ? product.specs.sku : null;
+  const variants = Array.isArray(product.specs?.variants)
+    ? product.specs.variants.filter(
+        (variant: unknown): variant is { variant_name: string; price: number } =>
+          !!variant &&
+          typeof variant === "object" &&
+          typeof (variant as { variant_name?: unknown }).variant_name === "string" &&
+          typeof (variant as { price?: unknown }).price === "number"
+      )
+    : [];
+  const hiddenSpecKeys = ["sku", "variants", "child_category", "price_on_request", "room_en", "parent_category_en"];
+  const visibleSpecs = Object.entries(product.specs || {}).filter(([key]) => !hiddenSpecKeys.includes(key));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
@@ -126,7 +140,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
 
             {/* Description */}
             {product.description && (
-              <p className="text-sm text-neutral-600 font-light leading-relaxed">
+              <p className="whitespace-pre-line text-sm text-neutral-600 font-light leading-relaxed">
                 {product.description}
               </p>
             )}
@@ -151,9 +165,31 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </div>
           )}
 
+          {variants.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
+                <Tag className="w-4 h-4 text-brand-600" />
+                <span>{t("variants")}</span>
+              </h3>
+              <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white divide-y divide-neutral-100">
+                {variants.map((variant) => {
+                  const isCurrent = Number(variant.price) === Number(product.price);
+                  return (
+                    <div key={`${variant.variant_name}-${variant.price}`} className="flex items-center justify-between gap-4 p-3.5 text-sm">
+                      <span className="font-medium text-neutral-700">{variant.variant_name}</span>
+                      <div className="text-right">
+                        <span className="font-bold text-neutral-900">{formatVND(variant.price, t("contact"))}</span>
+                        {isCurrent && <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">{t("current_variant")}</span>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Product Specifications Table */}
-          {((product.dimensions || product.material || product.color) ||
-            (product.specs && Object.keys(product.specs).length > 0)) && (
+          {(product.dimensions || product.material || product.color || sku || visibleSpecs.length > 0) && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                 <Tag className="w-4 h-4 text-brand-600" />
@@ -161,6 +197,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
               </h3>
 
               <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden divide-y divide-neutral-100 text-xs">
+                {sku && (
+                  <div className="grid grid-cols-3 p-3.5">
+                    <span className="font-medium text-neutral-500">SKU</span>
+                    <span className="col-span-2 font-semibold text-neutral-900">{sku}</span>
+                  </div>
+                )}
                 {product.dimensions && (
                   <div className="grid grid-cols-3 p-3.5">
                     <span className="font-medium text-neutral-500">{t("dimensions")}</span>
@@ -179,8 +221,7 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                     <span className="col-span-2 font-semibold text-neutral-900">{product.color}</span>
                   </div>
                 )}
-                {product.specs &&
-                  Object.entries(product.specs).map(([key, value]) => (
+                {visibleSpecs.map(([key, value]) => (
                     <div key={key} className="grid grid-cols-3 p-3.5">
                       <span className="font-medium text-neutral-500">{key}</span>
                       <span className="col-span-2 font-semibold text-neutral-900">{String(value)}</span>
