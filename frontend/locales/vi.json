@@ -9,7 +9,8 @@
     "categories": "Danh mục",
     "rooms": "Không gian",
     "about": "Về chúng tôi",
-    "contact": "Liên hệ"
+    "contact": "Liên hệ",
+    "favorites": "Sản phẩm yêu thích"
   },
   "hero": {
     "badge": "Bộ Sưu Tập Nội Thất Cao Cấp 2026",
@@ -110,6 +111,17 @@
     "related_products": "Sản phẩm liên quan",
     "found_count": "Tìm thấy {count} sản phẩm",
     "vn_data_disclaimer": "Thông tin chi tiết sản phẩm hiện tại chỉ có phiên bản tiếng Việt."
+  },
+  "favorites": {
+    "badge": "Đã lưu",
+    "title": "Sản phẩm yêu thích",
+    "count": "{count} sản phẩm đã lưu",
+    "clear_all": "Xóa tất cả",
+    "clear_confirm": "Xóa toàn bộ sản phẩm yêu thích?",
+    "empty_title": "Chưa có sản phẩm yêu thích",
+    "empty_description": "Nhấn biểu tượng trái tim trên sản phẩm để lưu lại và xem sau.",
+    "browse_products": "Xem sản phẩm",
+    "load_error": "Không thể tải danh sách sản phẩm yêu thích."
   },
   "faq": {
     "title": "Câu hỏi thường gặp",

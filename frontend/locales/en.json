@@ -9,7 +9,8 @@
     "categories": "Categories",
     "rooms": "Spaces",
     "about": "About Us",
-    "contact": "Contact"
+    "contact": "Contact",
+    "favorites": "Favorite products"
   },
   "hero": {
     "badge": "Luxury Furniture Collection 2026",
@@ -110,6 +111,17 @@
     "related_products": "Related products",
     "found_count": "Found {count} products",
     "vn_data_disclaimer": "Product information is currently available in Vietnamese only."
+  },
+  "favorites": {
+    "badge": "Saved",
+    "title": "Favorite products",
+    "count": "{count} saved products",
+    "clear_all": "Clear all",
+    "clear_confirm": "Remove all favorite products?",
+    "empty_title": "No favorite products yet",
+    "empty_description": "Select the heart icon on a product to save it for later.",
+    "browse_products": "Browse products",
+    "load_error": "Unable to load your favorite products."
   },
   "faq": {
     "title": "Frequently asked questions",

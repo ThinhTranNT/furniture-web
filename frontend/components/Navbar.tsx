@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Menu, X, Sofa } from "lucide-react";
+import { Heart, Menu, X, Sofa } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useTranslations, useLocale } from "next-intl";
 
@@ -123,6 +123,8 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const locale = useLocale();
+  const pathname = usePathname();
+  const tNav = useTranslations("nav");
 
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
@@ -150,6 +152,18 @@ export default function Navbar() {
 
           {/* Right Actions: Language Switcher & Mobile Menu */}
           <div className="flex items-center gap-3">
+            <Link
+              href={`/${locale}/favorites`}
+              aria-label={tNav("favorites")}
+              title={tNav("favorites")}
+              className={`rounded-lg p-2.5 transition-colors ${
+                pathname === `/${locale}/favorites`
+                  ? "bg-rose-50 text-rose-600"
+                  : "text-neutral-700 hover:bg-rose-50 hover:text-rose-600"
+              }`}
+            >
+              <Heart className="size-5" />
+            </Link>
             <LanguageSwitcher />
 
             <div className="flex lg:hidden">
