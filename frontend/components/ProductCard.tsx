@@ -6,6 +6,7 @@ import { Product } from "@/types/product";
 import { formatVND } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
+import FavoriteButton from "@/components/FavoriteButton";
 
 interface ProductCardProps {
   product: Product;
@@ -47,6 +48,10 @@ export default function ProductCard({ product }: ProductCardProps) {
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
         />
+
+        <div className="absolute bottom-3 right-3">
+          <FavoriteButton productId={product.id} />
+        </div>
 
         {/* Badges Container */}
         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">

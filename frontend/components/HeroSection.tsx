@@ -40,13 +40,19 @@ export default function HeroSection() {
             {t("subtitle")}
           </p>
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap gap-3">
             <Link
               href={`/${locale}/products`}
               className="inline-flex items-center gap-3 px-8 py-4 bg-brand-500 hover:bg-brand-600 text-white font-medium rounded-xl shadow-lg shadow-brand-950/20 hover:shadow-brand-600/30 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <span>{t("cta_explore")}</span>
               <ArrowRight className="w-5 h-5" />
+            </Link>
+            <Link
+              href={`/${locale}/about#contact`}
+              className="inline-flex items-center px-8 py-4 border border-white/40 hover:border-white text-white font-medium rounded-xl transition-colors"
+            >
+              {t("cta_contact")}
             </Link>
           </div>
         </div>

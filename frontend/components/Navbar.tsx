@@ -23,6 +23,7 @@ function NavLinksContent() {
     { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
     { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
     { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
+    { label: tNav("about"), href: getUrl("/about"), rawPath: "/about" },
   ];
 
   const currentRoom = searchParams.get("room");
@@ -33,6 +34,7 @@ function NavLinksContent() {
     if (link.rawPath === "/products" && pathname === productsPath && !currentRoom && !currentSubCategory) {
       return true;
     }
+    if (link.rawPath === "/about" && pathname === getUrl("/about")) return true;
     if (link.room && currentRoom === link.room) {
       return true;
     }
@@ -77,6 +79,7 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
     { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
     { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
     { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
+    { label: tNav("about"), href: getUrl("/about"), rawPath: "/about" },
   ];
 
   const currentRoom = searchParams.get("room");
@@ -87,6 +90,7 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
     if (link.rawPath === "/products" && pathname === productsPath && !currentRoom && !currentSubCategory) {
       return true;
     }
+    if (link.rawPath === "/about" && pathname === getUrl("/about")) return true;
     if (link.room && currentRoom === link.room) {
       return true;
     }

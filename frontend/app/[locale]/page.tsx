@@ -4,7 +4,7 @@ import CategorySection from "@/components/CategorySection";
 import ProductGrid from "@/components/ProductGrid";
 import { getProducts } from "@/lib/api";
 import { Product } from "@/types/product";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { ArrowRight, MessageCircle, MessagesSquare, Phone, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -16,6 +16,15 @@ export default async function HomePage({
   params: { locale: string };
 }) {
   const t = await getTranslations({ locale, namespace: "featured" });
+  const tServices = await getTranslations({ locale, namespace: "services" });
+  const tConsultation = await getTranslations({ locale, namespace: "consultation" });
+
+  const services = [
+    { icon: ShieldCheck, key: "warranty" },
+    { icon: Truck, key: "delivery" },
+    { icon: MessagesSquare, key: "planning" },
+    { icon: Ruler, key: "customization" },
+  ] as const;
 
   let featuredProducts: Product[] = [];
   try {
@@ -62,11 +71,45 @@ export default async function HomePage({
         )}
       </section>
 
+      <section className="border-y border-neutral-200/80 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {services.map(({ icon: Icon, key }) => (
+            <div key={key} className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                <Icon className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-neutral-900">{tServices(`${key}_title`)}</h3>
+                <p className="mt-1 text-xs leading-5 text-neutral-500">{tServices(`${key}_description`)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Room Spaces Section */}
       <RoomSection />
 
       {/* Category Section */}
       <CategorySection />
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl bg-neutral-900 px-6 py-12 text-center text-white sm:px-10">
+          <MessageCircle className="mx-auto h-8 w-8 text-brand-300" />
+          <h2 className="mt-4 text-2xl sm:text-3xl font-semibold">{tConsultation("title")}</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-neutral-300">{tConsultation("description")}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <a href="tel:+84901234567" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600 transition-colors">
+              <Phone className="h-4 w-4" />
+              {tConsultation("call")}
+            </a>
+            <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold hover:border-white hover:bg-white/10 transition-colors">
+              <MessageCircle className="h-4 w-4" />
+              {tConsultation("zalo")}
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

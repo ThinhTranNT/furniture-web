@@ -26,6 +26,22 @@
     "view_all": "Xem tất cả sản phẩm nổi bật",
     "updating": "Đang cập nhật danh sách sản phẩm nổi bật..."
   },
+  "services": {
+    "warranty_title": "Bảo hành rõ ràng",
+    "warranty_description": "Thông tin bảo hành minh bạch theo từng sản phẩm.",
+    "delivery_title": "Giao hàng & lắp đặt",
+    "delivery_description": "Hỗ trợ vận chuyển và hoàn thiện tại không gian của bạn.",
+    "planning_title": "Tư vấn bố trí",
+    "planning_description": "Gợi ý sản phẩm phù hợp diện tích và phong cách sống.",
+    "customization_title": "Hỗ trợ tùy chỉnh",
+    "customization_description": "Tư vấn kích thước, màu sắc và chất liệu phù hợp."
+  },
+  "consultation": {
+    "title": "Chưa biết sản phẩm nào phù hợp không gian của bạn?",
+    "description": "Liên hệ LUXE HOME để được tư vấn nhanh về sản phẩm, kích thước và cách bố trí.",
+    "call": "Gọi tư vấn",
+    "zalo": "Nhắn Zalo"
+  },
   "category_section": {
     "badge": "Danh Mục Chính",
     "title_prefix": "Tuyệt Tác Nội Thất Theo",
@@ -78,6 +94,8 @@
     "price_label": "Giá bán",
     "price_catalog": "Giá catalog VNĐ",
     "detail": "Chi tiết",
+    "add_favorite": "Thêm vào sản phẩm yêu thích",
+    "remove_favorite": "Bỏ khỏi sản phẩm yêu thích",
     "back_to_list": "Quay lại danh sách sản phẩm",
     "suitable_rooms": "Không gian phù hợp",
     "specifications": "Thông số kỹ thuật",
@@ -86,8 +104,28 @@
     "color": "Màu sắc",
     "variants": "Tùy chọn và giá",
     "current_variant": "Giá đang hiển thị",
+    "call_now": "Gọi hotline",
+    "chat_zalo": "Nhắn Zalo",
+    "request_consultation": "Nhận tư vấn sản phẩm này",
+    "related_products": "Sản phẩm liên quan",
     "found_count": "Tìm thấy {count} sản phẩm",
     "vn_data_disclaimer": "Thông tin chi tiết sản phẩm hiện tại chỉ có phiên bản tiếng Việt."
+  },
+  "faq": {
+    "title": "Câu hỏi thường gặp",
+    "subtitle": "Thông tin cần biết trước khi chọn mua nội thất tại LUXE HOME.",
+    "delivery_question": "LUXE HOME có giao hàng không?",
+    "delivery_answer": "Có. Chi phí và phạm vi giao hàng được xác nhận theo địa chỉ nhận hàng và kích thước sản phẩm.",
+    "installation_question": "Sản phẩm có được hỗ trợ lắp đặt không?",
+    "installation_answer": "Các sản phẩm cần lắp ráp sẽ được tư vấn phương án lắp đặt phù hợp khi xác nhận đơn hàng.",
+    "warranty_question": "Thời gian bảo hành là bao lâu?",
+    "warranty_answer": "Thời gian bảo hành tùy từng sản phẩm và được ghi trong thông số hoặc xác nhận khi tư vấn.",
+    "customization_question": "Có thể tùy chỉnh kích thước hoặc chất liệu không?",
+    "customization_answer": "Một số sản phẩm hỗ trợ tùy chỉnh kích thước, màu sắc hoặc chất liệu. Vui lòng liên hệ để kiểm tra mẫu cụ thể.",
+    "payment_question": "Có những hình thức thanh toán nào?",
+    "payment_answer": "Hình thức và tiến độ thanh toán được nhân viên tư vấn xác nhận trước khi đặt hàng.",
+    "lead_time_question": "Bao lâu thì nhận được sản phẩm?",
+    "lead_time_answer": "Thời gian nhận hàng phụ thuộc tình trạng kho, địa chỉ giao và yêu cầu tùy chỉnh của sản phẩm."
   },
   "filters": {
     "search_placeholder": "Tìm kiếm tên sản phẩm...",
@@ -127,9 +165,25 @@
     "previous": "Trước",
     "next": "Sau"
   },
+  "about": {
+    "title": "Giới thiệu",
+    "intro": "LUXE HOME mang đến những lựa chọn nội thất tinh tế, giúp mỗi gia đình kiến tạo không gian sống tiện nghi và đậm dấu ấn riêng.",
+    "story_badge": "Câu chuyện của chúng tôi",
+    "story_title": "Nội thất đẹp cho cuộc sống mỗi ngày",
+    "story": "Chúng tôi tuyển chọn sản phẩm dựa trên ba tiêu chí: thiết kế bền vững với thời gian, vật liệu đáng tin cậy và trải nghiệm sử dụng thoải mái. Đội ngũ LUXE HOME luôn sẵn sàng đồng hành từ lúc bạn tìm ý tưởng đến khi hoàn thiện không gian.",
+    "contact_title": "Liên hệ với LUXE HOME",
+    "contact_intro": "Cần tư vấn sản phẩm hoặc bố trí không gian? Hãy gọi điện hoặc gửi email cho chúng tôi.",
+    "phone": "Hotline",
+    "email": "Email",
+    "address_label": "Địa chỉ",
+    "address": "Thành phố Hồ Chí Minh, Việt Nam",
+    "hours_label": "Giờ làm việc",
+    "hours": "Thứ Hai – Thứ Bảy, 8:00 – 18:00"
+  },
   "footer": {
     "title": "LUXE HOME FURNITURE CATALOG",
     "description": "Tra cứu & Khám phá phong cách thiết kế không gian sống hiện đại.",
+    "about": "Giới thiệu & Liên hệ",
     "copyright": "© {year} Luxe Home Catalog. All rights reserved."
   },
   "error": {

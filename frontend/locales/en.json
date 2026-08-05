@@ -26,6 +26,22 @@
     "view_all": "View all featured products",
     "updating": "Updating featured products list..."
   },
+  "services": {
+    "warranty_title": "Clear warranty",
+    "warranty_description": "Transparent warranty information for every product.",
+    "delivery_title": "Delivery & installation",
+    "delivery_description": "Support from delivery through installation in your space.",
+    "planning_title": "Space planning advice",
+    "planning_description": "Recommendations suited to your room and lifestyle.",
+    "customization_title": "Customization support",
+    "customization_description": "Advice on suitable sizes, colors, and materials."
+  },
+  "consultation": {
+    "title": "Not sure which product fits your space?",
+    "description": "Contact LUXE HOME for quick advice on products, sizing, and placement.",
+    "call": "Call for advice",
+    "zalo": "Chat on Zalo"
+  },
   "category_section": {
     "badge": "Main Categories",
     "title_prefix": "Furniture Masterpieces By",
@@ -78,6 +94,8 @@
     "price_label": "Price",
     "price_catalog": "Catalog Price VND",
     "detail": "View Detail",
+    "add_favorite": "Add to favorites",
+    "remove_favorite": "Remove from favorites",
     "back_to_list": "Back to products list",
     "suitable_rooms": "Suitable Spaces",
     "specifications": "Specifications",
@@ -86,8 +104,28 @@
     "color": "Color",
     "variants": "Options and pricing",
     "current_variant": "Current price",
+    "call_now": "Call hotline",
+    "chat_zalo": "Chat on Zalo",
+    "request_consultation": "Get advice on this product",
+    "related_products": "Related products",
     "found_count": "Found {count} products",
     "vn_data_disclaimer": "Product information is currently available in Vietnamese only."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "subtitle": "Useful information before choosing furniture from LUXE HOME.",
+    "delivery_question": "Does LUXE HOME offer delivery?",
+    "delivery_answer": "Yes. Delivery coverage and cost are confirmed based on the destination and product size.",
+    "installation_question": "Is installation support available?",
+    "installation_answer": "For products that require assembly, a suitable installation option will be confirmed with your order.",
+    "warranty_question": "How long is the warranty?",
+    "warranty_answer": "Warranty periods vary by product and are listed in its specifications or confirmed during consultation.",
+    "customization_question": "Can the size or material be customized?",
+    "customization_answer": "Selected products support custom sizes, colors, or materials. Contact us to confirm availability for a specific item.",
+    "payment_question": "Which payment methods are available?",
+    "payment_answer": "Payment methods and schedules are confirmed by our team before an order is placed.",
+    "lead_time_question": "How long does delivery take?",
+    "lead_time_answer": "Lead time depends on stock, the delivery address, and any customization requested."
   },
   "filters": {
     "search_placeholder": "Search product name...",
@@ -127,9 +165,25 @@
     "previous": "Previous",
     "next": "Next"
   },
+  "about": {
+    "title": "About Us",
+    "intro": "LUXE HOME offers refined furniture selections that help every family create a comfortable living space with a character of its own.",
+    "story_badge": "Our story",
+    "story_title": "Beautiful furniture for everyday living",
+    "story": "We select every piece around three principles: timeless design, dependable materials, and everyday comfort. The LUXE HOME team is ready to help from your first idea through to the finishing touches.",
+    "contact_title": "Contact LUXE HOME",
+    "contact_intro": "Need help choosing a product or planning your space? Call or email our team.",
+    "phone": "Hotline",
+    "email": "Email",
+    "address_label": "Address",
+    "address": "Ho Chi Minh City, Vietnam",
+    "hours_label": "Opening hours",
+    "hours": "Monday – Saturday, 8:00 AM – 6:00 PM"
+  },
   "footer": {
     "title": "LUXE HOME FURNITURE CATALOG",
     "description": "Discover & explore modern living space design concepts.",
+    "about": "About & Contact",
     "copyright": "© {year} Luxe Home Catalog. All rights reserved."
   },
   "error": {

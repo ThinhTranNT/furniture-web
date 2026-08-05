@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
 import { formatVND } from "@/lib/format";
-import { ArrowLeft, CheckCircle2, XCircle, Tag, Info } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Info, MessageCircle, Phone, Tag, XCircle } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
+import ProductGrid from "@/components/ProductGrid";
+import FavoriteButton from "@/components/FavoriteButton";
 import { useTranslations, useLocale } from "next-intl";
 
 interface ProductDetailClientProps {
   product: Product;
+  relatedProducts: Product[];
 }
 
-export default function ProductDetailClient({ product }: ProductDetailClientProps) {
+export default function ProductDetailClient({ product, relatedProducts }: ProductDetailClientProps) {
   const t = useTranslations("product");
+  const tFaq = useTranslations("faq");
   const tCat = useTranslations("categories");
   const tRooms = useTranslations("rooms");
   const tSub = useTranslations("sub_categories");
@@ -51,9 +55,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
     : [];
   const hiddenSpecKeys = ["sku", "variants", "child_category", "price_on_request", "room_en", "parent_category_en"];
   const visibleSpecs = Object.entries(product.specs || {}).filter(([key]) => !hiddenSpecKeys.includes(key));
+  const faqKeys = ["delivery", "installation", "warranty", "customization", "payment", "lead_time"] as const;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 lg:pb-10 space-y-12">
       {/* Back Button */}
       <div>
         <Link
@@ -94,9 +99,12 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </div>
 
             {/* Title */}
-            <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 leading-tight">
-              {product.name}
-            </h1>
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="text-2xl sm:text-3xl font-bold text-neutral-900 leading-tight">
+                {product.name}
+              </h1>
+              <FavoriteButton productId={product.id} />
+            </div>
 
             {/* EN Disclaimer Notice if locale is en */}
             {locale === "en" && (
@@ -136,6 +144,20 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
                   </>
                 )}
               </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <a href="tel:+84901234567" className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 transition-colors">
+                <Phone className="h-4 w-4" />
+                {t("call_now")}
+              </a>
+              <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+                <MessageCircle className="h-4 w-4" />
+                {t("chat_zalo")}
+              </a>
+              <Link href={`/${locale}/about#contact`} className="col-span-2 rounded-xl border border-neutral-300 px-4 py-3 text-center text-sm font-semibold text-neutral-800 hover:border-brand-400 hover:text-brand-700 transition-colors">
+                {t("request_consultation")}
+              </Link>
             </div>
 
             {/* Description */}
@@ -231,6 +253,42 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             </div>
           )}
         </div>
+      </div>
+
+      {relatedProducts.length > 0 && (
+        <section className="space-y-6 border-t border-neutral-200 pt-10">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-neutral-900">{t("related_products")}</h2>
+          <ProductGrid products={relatedProducts} />
+        </section>
+      )}
+
+      <section className="border-t border-neutral-200 pt-10">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-neutral-900">{tFaq("title")}</h2>
+          <p className="mt-2 text-sm text-neutral-500">{tFaq("subtitle")}</p>
+          <div className="mt-6 divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white px-5">
+            {faqKeys.map((key) => (
+              <details key={key} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-neutral-900">
+                  {tFaq(`${key}_question`)}
+                  <span className="text-xl font-light text-brand-600 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="pr-8 pt-3 text-sm leading-6 text-neutral-600">{tFaq(`${key}_answer`)}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+        <a href="tel:+84901234567" className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-semibold text-white">
+          <Phone className="h-4 w-4" />
+          {t("call_now")}
+        </a>
+        <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-3 text-sm font-semibold text-white">
+          <MessageCircle className="h-4 w-4" />
+          {t("chat_zalo")}
+        </a>
       </div>
     </div>
   );
