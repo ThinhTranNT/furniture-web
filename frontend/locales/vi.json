@@ -4,6 +4,7 @@
     "description": "Website tra cứu catalog nội thất sang trọng: Sofa, Giường, Tủ, Bàn, Ghế, Đèn trang trí và Đồ trang trí không gian sống."
   },
   "nav": {
+    "interior_design": "Thiết kế nội thất",
     "home": "Trang chủ",
     "products": "Sản phẩm",
     "categories": "Danh mục",
@@ -38,9 +39,38 @@
     "customization_description": "Tư vấn kích thước, màu sắc và chất liệu phù hợp."
   },
   "consultation": {
+    "design_badge": "Dịch vụ thiết kế nội thất",
+    "design_title": "Từ ý tưởng đến không gian dành riêng cho bạn",
+    "design_description": "Chúng tôi thiết kế nội thất trọn gói theo nhu cầu, diện tích và phong cách của bạn, đồng thời lựa chọn nội thất phù hợp để hiện thực hóa ý tưởng.",
+    "design_cta": "Khám phá dịch vụ thiết kế",
+    "design_image_alt": "Thiết kế nội thất bếp và phòng ăn của LUXE HOME",
     "title": "Chưa biết sản phẩm nào phù hợp không gian của bạn?",
     "description": "Liên hệ LUXE HOME để được tư vấn nhanh về sản phẩm, kích thước và cách bố trí.",
     "call": "Gọi tư vấn",
+    "zalo": "Nhắn Zalo"
+  },
+  "interior_design": {
+    "meta_title": "Thiết Kế Nội Thất | LUXE HOME",
+    "meta_description": "Dịch vụ thiết kế nội thất và phối cảnh 3D theo yêu cầu từ LUXE HOME.",
+    "badge": "Interior Design by LUXE HOME",
+    "title": "Không gian trọn vẹn, thiết kế dành riêng cho bạn",
+    "intro": "Không chỉ bán từng món nội thất, chúng tôi kiến tạo một tổng thể hài hòa theo thói quen sống, mặt bằng và ngân sách của bạn.",
+    "consult": "Bắt đầu dự án",
+    "portfolio_badge": "Dự án tiêu biểu",
+    "portfolio_title": "Những không gian chúng tôi đã kiến tạo",
+    "portfolio_description": "Phối cảnh 3D giúp bạn cảm nhận tỷ lệ, vật liệu, màu sắc và ánh sáng trước khi thi công.",
+    "gallery_alt": "Phối cảnh thiết kế nội thất LUXE HOME {number}",
+    "process_badge": "Quy trình",
+    "process_title": "Từ ý tưởng đến không gian hoàn chỉnh",
+    "step_1_title": "Tư vấn nhu cầu",
+    "step_1_description": "Chúng tôi tìm hiểu không gian, công năng, phong cách và ngân sách dự kiến.",
+    "step_2_title": "Ý tưởng & thiết kế 3D",
+    "step_2_description": "Bạn nhận bố cục, định hướng vật liệu và hình ảnh trực quan để duyệt.",
+    "step_3_title": "Hỗ trợ hoàn thiện",
+    "step_3_description": "Chúng tôi tinh chỉnh thiết kế và gợi ý nội thất phù hợp với phương án đã chọn.",
+    "cta_title": "Sẵn sàng kiến tạo không gian mới?",
+    "cta_description": "Chia sẻ về ngôi nhà và mong muốn của bạn. Đội ngũ thiết kế sẽ liên hệ để tư vấn ban đầu.",
+    "call": "Gọi chuyên viên thiết kế",
     "zalo": "Nhắn Zalo"
   },
   "category_section": {

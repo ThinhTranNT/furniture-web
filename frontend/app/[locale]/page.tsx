@@ -6,6 +6,7 @@ import { getProducts } from "@/lib/api";
 import { Product } from "@/types/product";
 import { ArrowRight, MessageCircle, MessagesSquare, Phone, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 
 export const revalidate = 0;
@@ -89,6 +90,23 @@ export default async function HomePage({
 
       {/* Room Spaces Section */}
       <RoomSection />
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid overflow-hidden rounded-3xl bg-neutral-900 lg:grid-cols-2">
+          <div className="relative min-h-80 lg:order-2">
+            <Image src="/designer/kitchen.jpg" alt={tConsultation("design_image_alt")} fill className="object-cover" />
+          </div>
+          <div className="flex flex-col justify-center px-6 py-12 text-white sm:px-10">
+            <span className="text-xs font-bold uppercase tracking-widest text-brand-300">{tConsultation("design_badge")}</span>
+            <h2 className="mt-3 text-3xl font-semibold">{tConsultation("design_title")}</h2>
+            <p className="mt-4 text-sm leading-6 text-neutral-300">{tConsultation("design_description")}</p>
+            <Link href={`/${locale}/interior-design`} className="mt-7 inline-flex w-fit items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600 transition-colors">
+              {tConsultation("design_cta")}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* Category Section */}
       <CategorySection />

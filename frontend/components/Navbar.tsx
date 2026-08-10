@@ -24,6 +24,7 @@ function NavLinksContent() {
     { label: tRooms("office"), href: getUrl("/products?room=office"), room: "office" },
     { label: tRooms("outdoor"), href: getUrl("/products?room=outdoor"), room: "outdoor" },
     { label: tNav("about"), href: getUrl("/about"), rawPath: "/about" },
+    { label: tNav("interior_design"), href: getUrl("/interior-design"), rawPath: "/interior-design" },
   ];
 
   const currentRoom = searchParams.get("room");
@@ -35,6 +36,7 @@ function NavLinksContent() {
       return true;
     }
     if (link.rawPath === "/about" && pathname === getUrl("/about")) return true;
+    if (link.rawPath === "/interior-design" && pathname === getUrl("/interior-design")) return true;
     if (link.room && currentRoom === link.room) {
       return true;
     }
@@ -49,11 +51,10 @@ function NavLinksContent() {
           <Link
             key={link.href}
             href={link.href}
-            className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-all ${
-              active
+            className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-all ${active
                 ? "text-neutral-900 bg-neutral-100 font-semibold"
                 : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
-            }`}
+              }`}
           >
             {link.label}
           </Link>
@@ -74,6 +75,7 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
 
   const navLinks = [
     { label: tNav("products"), href: getUrl("/products"), rawPath: "/products" },
+    { label: tNav("interior_design"), href: getUrl("/interior-design"), rawPath: "/interior-design" },
     { label: tRooms("living-room"), href: getUrl("/products?room=living-room"), room: "living-room" },
     { label: tRooms("dining-room"), href: getUrl("/products?room=dining-room"), room: "dining-room" },
     { label: tRooms("bedroom"), href: getUrl("/products?room=bedroom"), room: "bedroom" },
@@ -91,6 +93,7 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
       return true;
     }
     if (link.rawPath === "/about" && pathname === getUrl("/about")) return true;
+    if (link.rawPath === "/interior-design" && pathname === getUrl("/interior-design")) return true;
     if (link.room && currentRoom === link.room) {
       return true;
     }
@@ -106,11 +109,10 @@ function MobileDrawerContent({ onSelect }: { onSelect: () => void }) {
             key={link.href}
             href={link.href}
             onClick={onSelect}
-            className={`block px-4 py-3 text-base font-medium rounded-lg transition-all ${
-              active
+            className={`block px-4 py-3 text-base font-medium rounded-lg transition-all ${active
                 ? "text-neutral-900 bg-neutral-100 font-semibold"
                 : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
-            }`}
+              }`}
           >
             {link.label}
           </Link>
@@ -156,11 +158,10 @@ export default function Navbar() {
               href={`/${locale}/favorites`}
               aria-label={tNav("favorites")}
               title={tNav("favorites")}
-              className={`rounded-lg p-2.5 transition-colors ${
-                pathname === `/${locale}/favorites`
+              className={`rounded-lg p-2.5 transition-colors ${pathname === `/${locale}/favorites`
                   ? "bg-rose-50 text-rose-600"
                   : "text-neutral-700 hover:bg-rose-50 hover:text-rose-600"
-              }`}
+                }`}
             >
               <Heart className="size-5" />
             </Link>

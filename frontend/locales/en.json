@@ -4,6 +4,7 @@
     "description": "Discover luxury furniture catalog: Sofas, Beds, Cabinets, Tables, Chairs, Lighting, and Living Space Decor."
   },
   "nav": {
+    "interior_design": "Interior Design",
     "home": "Home",
     "products": "Products",
     "categories": "Categories",
@@ -38,9 +39,38 @@
     "customization_description": "Advice on suitable sizes, colors, and materials."
   },
   "consultation": {
+    "design_badge": "Interior Design Service",
+    "design_title": "From a beautiful idea to a space made for you",
+    "design_description": "We design complete interiors around your needs, dimensions, and preferred style—then help select the right furniture to bring the concept to life.",
+    "design_cta": "Explore our design service",
+    "design_image_alt": "LUXE HOME kitchen and dining room interior design",
     "title": "Not sure which product fits your space?",
     "description": "Contact LUXE HOME for quick advice on products, sizing, and placement.",
     "call": "Call for advice",
+    "zalo": "Chat on Zalo"
+  },
+  "interior_design": {
+    "meta_title": "Interior Design | LUXE HOME",
+    "meta_description": "Bespoke interior design and 3D visualization for homes by LUXE HOME.",
+    "badge": "Interior Design by LUXE HOME",
+    "title": "A complete space, designed around you",
+    "intro": "Beyond individual furniture, we create a cohesive interior concept tailored to your lifestyle, floor plan, and budget.",
+    "consult": "Start your project",
+    "portfolio_badge": "Selected work",
+    "portfolio_title": "Spaces we have envisioned",
+    "portfolio_description": "3D visualizations let you experience the proportions, materials, colors, and lighting before implementation.",
+    "gallery_alt": "LUXE HOME interior design visualization {number}",
+    "process_badge": "How it works",
+    "process_title": "A clear path from idea to interior",
+    "step_1_title": "Consultation",
+    "step_1_description": "We learn about your space, needs, style, and expected budget.",
+    "step_2_title": "Concept & 3D design",
+    "step_2_description": "You receive a layout, material direction, and realistic views to review.",
+    "step_3_title": "Completion support",
+    "step_3_description": "We refine the design and help select furniture suited to the approved concept.",
+    "cta_title": "Ready to shape your new space?",
+    "cta_description": "Tell us about your home and the result you want. Our design team will contact you for an initial consultation.",
+    "call": "Call our designer",
     "zalo": "Chat on Zalo"
   },
   "category_section": {
