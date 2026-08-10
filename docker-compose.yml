@@ -35,6 +35,9 @@ services:
       DATABASE_URL: "postgresql+asyncpg://postgres:postgres@db:5432/furniture_catalog"
       BACKEND_CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
       ADMIN_API_KEY: "change-this-long-random-key"
+      PRODUCT_MEDIA_DIR: "/media/cleaned"
+    volumes:
+      - ./media/cleaned:/media/cleaned:ro
     ports:
       - "8000:8000"
     depends_on:

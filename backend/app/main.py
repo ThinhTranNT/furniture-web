@@ -1,7 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI, Request, Depends, status
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -57,6 +59,9 @@ app = FastAPI(
     redoc_url="/redoc" if settings.DEBUG else None,
     lifespan=lifespan
 )
+
+media_dir = Path(settings.PRODUCT_MEDIA_DIR).resolve() if settings.PRODUCT_MEDIA_DIR else Path(__file__).resolve().parents[2] / "media" / "cleaned"
+app.mount("/media/products", StaticFiles(directory=media_dir, check_dir=False), name="product-media")
 
 # CORS setup using configured origins list
 origins = settings.cors_origins

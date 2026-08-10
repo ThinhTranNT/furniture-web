@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import datetime
 from typing import List, Dict, Any, Optional
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.category import CategoryResponse
 from app.schemas.room import RoomResponse
 
@@ -31,7 +31,7 @@ class ProductBase(BaseModel):
     specs: Optional[Dict[str, Any]] = None
 
 class ProductImageInput(BaseModel):
-    image_url: AnyHttpUrl
+    image_url: str = Field(pattern=r"^(https?://|/media/products/)", max_length=500)
     is_primary: bool = False
     display_order: int = Field(default=0, ge=0)
 
