@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
-import { formatVND } from "@/lib/format";
 import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, Tag, XCircle } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import ProductGrid from "@/components/ProductGrid";
 import FavoriteButton from "@/components/FavoriteButton";
 import { useTranslations, useLocale } from "next-intl";
 import { TELEGRAM_URL, WHATSAPP_URL } from "@/lib/constants";
+import ProductPrice from "@/components/ProductPrice";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -46,7 +46,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
     : null;
   const variants = Array.isArray(product.specs?.variants)
     ? product.specs.variants.filter(
-        (variant: unknown): variant is { variant_name: string; price: number } =>
+        (variant: unknown): variant is { variant_name: string; price: number; original_price?: number | null } =>
           !!variant &&
           typeof variant === "object" &&
           typeof (variant as { variant_name?: unknown }).variant_name === "string" &&
@@ -78,6 +78,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             productName={product.name}
             primaryImageUrl={product.primary_image_url}
             images={product.images}
+            isNew={product.is_new}
             isFeatured={product.is_featured}
             isBestSeller={product.is_best_seller}
           />
@@ -117,12 +118,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             {/* Price */}
             <div className="p-4 rounded-2xl bg-neutral-100/70 border border-neutral-200/60 flex items-center justify-between">
               <div>
-                <span className="text-xs uppercase tracking-wider text-neutral-400 font-medium block">
-                  {t("price_catalog")}
-                </span>
-                <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900">
-                  {formatVND(product.price, t("contact"))}
-                </span>
+                <ProductPrice price={product.price} originalPrice={product.original_price} size="detail" />
               </div>
 
               <div
@@ -200,7 +196,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                     <div key={`${variant.variant_name}-${variant.price}`} className="flex items-center justify-between gap-4 p-3.5 text-sm">
                       <span className="font-medium text-neutral-700">{variant.variant_name}</span>
                       <div className="text-right">
-                        <span className="font-bold text-neutral-900">{formatVND(variant.price, t("contact"))}</span>
+                        <ProductPrice price={variant.price} originalPrice={variant.original_price} showLabel={false} />
                         {isCurrent && <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">{t("current_variant")}</span>}
                       </div>
                     </div>

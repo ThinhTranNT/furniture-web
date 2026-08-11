@@ -33,6 +33,7 @@ export interface Product {
   category_id?: number | null;
   sub_category?: string | null;
   in_stock: boolean;
+  is_new: boolean;
   is_featured: boolean;
   is_best_seller: boolean;
   rating: number;
@@ -72,6 +73,7 @@ export interface ProductQueryParams {
   search?: string;
   sort?: string;
   featured?: boolean;
+  new_arrival?: boolean;
   best_seller?: boolean;
   in_stock?: boolean;
 }

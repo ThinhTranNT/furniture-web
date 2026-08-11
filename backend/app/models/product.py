@@ -32,6 +32,7 @@ class Product(Base):
     sub_category: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
 
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_best_seller: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)

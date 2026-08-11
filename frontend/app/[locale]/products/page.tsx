@@ -16,6 +16,7 @@ interface ProductsPageProps {
     search?: string;
     sort?: string;
     featured?: string;
+    new_arrival?: string;
     best_seller?: string;
     in_stock?: string;
   };
@@ -31,6 +32,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     search: searchParams.search,
     sort: searchParams.sort as any,
     featured: searchParams.featured === "true" ? true : undefined,
+    new_arrival: searchParams.new_arrival === "true" ? true : undefined,
     best_seller: searchParams.best_seller === "true" ? true : undefined,
     in_stock: searchParams.in_stock === "true" ? true : undefined,
   };

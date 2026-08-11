@@ -22,6 +22,7 @@ async def get_products(
     search: str | None = Query(default=None, description="Search term for name/description"),
     sort: str | None = Query(default=None, description="Sorting parameter: price_asc, price_desc, name, newest"),
     featured: bool | None = Query(default=None, description="Filter featured products"),
+    new_arrival: bool | None = Query(default=None, description="Filter new-arrival products"),
     best_seller: bool | None = Query(default=None, description="Filter best seller products"),
     in_stock: bool | None = Query(default=None, description="Filter in stock products"),
     db: AsyncSession = Depends(get_db)
@@ -35,6 +36,7 @@ async def get_products(
         search=search,
         sort=sort,
         featured=featured,
+        new_arrival=new_arrival,
         best_seller=best_seller,
         in_stock=in_stock
     )

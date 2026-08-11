@@ -3,10 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Product } from "@/types/product";
-import { formatVND } from "@/lib/format";
 import { ArrowUpRight } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import FavoriteButton from "@/components/FavoriteButton";
+import ProductPrice from "@/components/ProductPrice";
 
 interface ProductCardProps {
   product: Product;
@@ -56,6 +56,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         {/* Badges Container */}
         <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
           <div className="flex flex-wrap gap-1.5">
+            {product.is_new && (
+              <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-sky-500 text-white rounded-md shadow-sm">
+                {t("new_arrival")}
+              </span>
+            )}
             {product.is_featured && (
               <span className="px-2.5 py-1 text-[11px] font-semibold tracking-wider uppercase bg-brand-600 text-white rounded-md shadow-sm">
                 {t("featured")}
@@ -106,14 +111,7 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Price & Action Footer */}
         <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-medium">
-              {t("price_label")}
-            </span>
-            <span className="text-lg font-bold text-neutral-900">
-              {formatVND(product.price, t("contact"))}
-            </span>
-          </div>
+          <ProductPrice price={product.price} originalPrice={product.original_price} />
 
           <Link
             href={`/${locale}/product/${product.id}`}

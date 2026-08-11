@@ -1,5 +1,5 @@
 import logging
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
 
@@ -288,6 +288,22 @@ RAW_PRODUCTS = [
     }
 ]
 
+
+def seed_prices(base_price: Decimal, product_number: int) -> tuple[Decimal, Decimal | None]:
+    catalog_price = base_price * Decimal(3)
+    if (product_number - 1) % 10 >= 7:
+        return catalog_price, None
+    if catalog_price < Decimal("15000000"):
+        rate = 20 + product_number % 11
+    elif catalog_price < Decimal("40000000"):
+        rate = 15 + product_number % 11
+    else:
+        rate = 10 + product_number % 9
+    sale_price = (
+        catalog_price * Decimal(100 - rate) / Decimal(100) / Decimal("100000")
+    ).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * Decimal("100000")
+    return sale_price, catalog_price
+
 async def seed_database():
     async with AsyncSessionLocal() as session:
         # Check if categories already seeded
@@ -323,16 +339,20 @@ async def seed_database():
         existing_products = prod_result.scalars().all()
         if not existing_products:
             logger.info("Seeding Products with relations...")
-            for raw_p in RAW_PRODUCTS:
+            new_product_count = max(1, (len(RAW_PRODUCTS) + 19) // 20)
+            for product_index, source_product in enumerate(RAW_PRODUCTS):
+                raw_p = source_product.copy()
                 cat_slug = raw_p.pop("category_slug")
                 r_slugs = raw_p.pop("room_slugs")
                 img_urls = raw_p.pop("images")
+                raw_p["price"], raw_p["original_price"] = seed_prices(raw_p["price"], product_index + 1)
 
                 category_obj = cat_map.get(cat_slug)
                 assigned_rooms = [room_map[rs] for rs in r_slugs if rs in room_map]
 
                 product = Product(
                     category_id=category_obj.id if category_obj else None,
+                    is_new=product_index < new_product_count,
                     **raw_p
                 )
                 product.rooms = assigned_rooms

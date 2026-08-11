@@ -39,6 +39,9 @@ function buildQueryString(params: ProductQueryParams): string {
   if (params.featured !== undefined) {
     query.set("featured", params.featured ? "true" : "false");
   }
+  if (params.new_arrival !== undefined) {
+    query.set("new_arrival", params.new_arrival ? "true" : "false");
+  }
   if (params.best_seller !== undefined) {
     query.set("best_seller", params.best_seller ? "true" : "false");
   }

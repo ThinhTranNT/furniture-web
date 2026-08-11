@@ -22,6 +22,7 @@ class ProductBase(BaseModel):
     category_id: Optional[int] = None
     sub_category: Optional[str] = None
     in_stock: bool = True
+    is_new: bool = False
     is_featured: bool = False
     is_best_seller: bool = False
     rating: float = Field(default=5.0, ge=0, le=5)
@@ -56,6 +57,7 @@ class ProductUpdate(BaseModel):
     room_ids: Optional[List[int]] = None
     images: Optional[List[ProductImageInput]] = None
     in_stock: Optional[bool] = None
+    is_new: Optional[bool] = None
     is_featured: Optional[bool] = None
     is_best_seller: Optional[bool] = None
     rating: Optional[float] = Field(default=None, ge=0, le=5)
@@ -104,6 +106,7 @@ class ProductResponse(ProductBase):
             category_id=product.category_id,
             sub_category=product.sub_category,
             in_stock=product.in_stock,
+            is_new=product.is_new,
             is_featured=product.is_featured,
             is_best_seller=product.is_best_seller,
             rating=product.rating,
@@ -138,5 +141,6 @@ class ProductQueryParams(BaseModel):
     search: Optional[str] = None
     sort: Optional[str] = None  # price_asc, price_desc, name, newest
     featured: Optional[bool] = None
+    new_arrival: Optional[bool] = None
     best_seller: Optional[bool] = None
     in_stock: Optional[bool] = None

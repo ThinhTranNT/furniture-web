@@ -41,7 +41,7 @@ export default function ProductsClient({
   const getActiveTabFromParams = (): TabType => {
     if (searchParams.get("featured") === "true") return "featured";
     if (searchParams.get("best_seller") === "true") return "best_seller";
-    if (searchParams.get("sort") === "newest") return "newest";
+    if (searchParams.get("new_arrival") === "true") return "new_arrival";
     return "all";
   };
 
@@ -80,6 +80,7 @@ export default function ProductsClient({
         search: searchParams.get("search") || undefined,
         sort: (searchParams.get("sort") as any) || undefined,
         featured: searchParams.get("featured") === "true" ? true : undefined,
+        new_arrival: searchParams.get("new_arrival") === "true" ? true : undefined,
         best_seller: searchParams.get("best_seller") === "true" ? true : undefined,
         in_stock: searchParams.get("in_stock") === "true" ? true : undefined,
       };
@@ -111,24 +112,17 @@ export default function ProductsClient({
   const handleTabChange = (tab: TabType) => {
     const updates: Record<string, string | undefined> = {
       page: "1", // reset to page 1 on tab change
+      featured: undefined,
+      best_seller: undefined,
+      new_arrival: undefined,
     };
 
-    if (tab === "all") {
-      updates.featured = undefined;
-      updates.best_seller = undefined;
-      if (searchParams.get("sort") === "newest") {
-        updates.sort = undefined;
-      }
-    } else if (tab === "featured") {
+    if (tab === "featured") {
       updates.featured = "true";
-      updates.best_seller = undefined;
     } else if (tab === "best_seller") {
       updates.best_seller = "true";
-      updates.featured = undefined;
-    } else if (tab === "newest") {
-      updates.sort = "newest";
-      updates.featured = undefined;
-      updates.best_seller = undefined;
+    } else if (tab === "new_arrival") {
+      updates.new_arrival = "true";
     }
 
     updateUrl(updates);

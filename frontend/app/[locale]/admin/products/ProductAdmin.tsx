@@ -94,7 +94,7 @@ export default function ProductAdmin({
       <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
         <div className="overflow-x-auto">
           <table className="min-w-[820px] w-full text-left text-sm">
-            <thead className="border-b bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500"><tr><th className="px-4 py-3" scope="col">Sản phẩm</th><th className="px-4 py-3" scope="col">Danh mục</th><th className="px-4 py-3" scope="col">Giá</th><th className="px-4 py-3" scope="col">Trạng thái</th><th className="px-4 py-3 text-right" scope="col">Thao tác</th></tr></thead>
+            <thead className="border-b bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500"><tr><th className="px-4 py-3" scope="col">Sản phẩm</th><th className="px-4 py-3" scope="col">Danh mục</th><th className="px-4 py-3" scope="col">Giá bán</th><th className="px-4 py-3" scope="col">Trạng thái</th><th className="px-4 py-3 text-right" scope="col">Thao tác</th></tr></thead>
             <tbody className="divide-y">
               {data.items.map((product) => (
                 <tr className="transition hover:bg-neutral-50" key={product.id}>

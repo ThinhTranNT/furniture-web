@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Sparkles, Flame } from "lucide-react";
+import { Sparkles, Flame, Zap } from "lucide-react";
 import { ProductImage } from "@/types/product";
 import { useTranslations } from "next-intl";
 
@@ -10,6 +10,7 @@ interface ProductGalleryProps {
   productName: string;
   primaryImageUrl?: string | null;
   images?: ProductImage[];
+  isNew?: boolean;
   isFeatured?: boolean;
   isBestSeller?: boolean;
 }
@@ -18,6 +19,7 @@ export default function ProductGallery({
   productName,
   primaryImageUrl,
   images = [],
+  isNew,
   isFeatured,
   isBestSeller,
 }: ProductGalleryProps) {
@@ -59,6 +61,12 @@ export default function ProductGallery({
 
         {/* Badges Overlay */}
         <div className="absolute top-4 left-4 flex flex-wrap gap-2 pointer-events-none z-10">
+          {isNew && (
+            <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider bg-sky-500 text-white rounded-lg shadow-sm">
+              <Zap className="w-3.5 h-3.5" />
+              {t("new_arrival")}
+            </span>
+          )}
           {isFeatured && (
             <span className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider bg-brand-600 text-white rounded-lg shadow-sm">
               <Sparkles className="w-3.5 h-3.5" />

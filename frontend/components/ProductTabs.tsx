@@ -3,7 +3,7 @@
 import { Flame, Sparkles, Clock, LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export type TabType = "all" | "featured" | "best_seller" | "newest";
+export type TabType = "all" | "featured" | "best_seller" | "new_arrival";
 
 interface ProductTabsProps {
   activeTab: TabType;
@@ -17,7 +17,7 @@ export default function ProductTabs({ activeTab, onTabChange }: ProductTabsProps
     { id: "all", label: t("all"), icon: LayoutGrid },
     { id: "featured", label: t("featured"), icon: Sparkles },
     { id: "best_seller", label: t("best_seller"), icon: Flame },
-    { id: "newest", label: t("newest"), icon: Clock },
+    { id: "new_arrival", label: t("new_arrival"), icon: Clock },
   ] as const;
 
   return (

@@ -42,6 +42,7 @@ async def seed_test_data(db_session):
         sub_category=None,
         description="Sofa da cao cấp",
         specs={"dimensions": "200x90x80"},
+        is_new=True,
         is_featured=True,
         is_best_seller=True,
         in_stock=True
@@ -155,6 +156,14 @@ async def test_filter_featured(client: AsyncClient):
         assert item["is_featured"] is True
 
 @pytest.mark.asyncio
+async def test_filter_new_arrivals(client: AsyncClient):
+    response = await client.get("/api/products?new_arrival=true")
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    assert items[0]["is_new"] is True
+
+@pytest.mark.asyncio
 async def test_get_product_detail_success(client: AsyncClient):
     list_res = await client.get("/api/products")
     product_id = list_res.json()["items"][0]["id"]
@@ -164,6 +173,7 @@ async def test_get_product_detail_success(client: AsyncClient):
     data = response.json()
     assert data["id"] == product_id
     assert "name" in data
+    assert "is_new" in data
 
 @pytest.mark.asyncio
 async def test_get_product_detail_not_found(client: AsyncClient):

@@ -55,6 +55,7 @@ export default function ProductForm({
         display_order: index,
       })),
       in_stock: form.has('in_stock'),
+      is_new: form.has('is_new'),
       is_featured: form.has('is_featured'),
       is_best_seller: form.has('is_best_seller'),
     });
@@ -82,8 +83,8 @@ export default function ProductForm({
             </div>
             <label className="grid gap-1.5 text-sm font-medium">Mô tả<textarea name="description" className={`${inputClass} min-h-44 resize-y`} defaultValue={product?.description || ''} /></label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">Giá<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Nhập 0 để hiển thị “Liên hệ”</span></label>
-              <label className="grid gap-1.5 text-sm font-medium">Giá gốc<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /></label>
+              <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
+              <label className="grid gap-1.5 text-sm font-medium">Giá trước giảm<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /><span className="text-xs font-normal text-neutral-400">Chỉ nhập khi sản phẩm đang giảm giá</span></label>
             </div>
           </section>
 
@@ -110,6 +111,7 @@ export default function ProductForm({
             <label className="grid gap-1.5 text-sm font-medium">URL ảnh<textarea className={`${inputClass} min-h-28 resize-y font-mono text-xs`} value={imageUrls} onChange={(event) => setImageUrls(event.target.value)} placeholder="Mỗi dòng một ảnh; dòng đầu là ảnh đại diện" /></label>
             <div className="flex flex-wrap gap-5 text-sm">
               <label className="flex items-center gap-2"><input name="in_stock" type="checkbox" defaultChecked={product?.in_stock ?? true} /> Còn hàng</label>
+              <label className="flex items-center gap-2"><input name="is_new" type="checkbox" defaultChecked={product?.is_new} /> Mới</label>
               <label className="flex items-center gap-2"><input name="is_featured" type="checkbox" defaultChecked={product?.is_featured} /> Nổi bật</label>
               <label className="flex items-center gap-2"><input name="is_best_seller" type="checkbox" defaultChecked={product?.is_best_seller} /> Bán chạy</label>
             </div>

@@ -141,6 +141,10 @@ class ProductService:
             stmt = stmt.where(Product.is_featured == params.featured)
             count_stmt = count_stmt.where(Product.is_featured == params.featured)
 
+        if params.new_arrival is not None:
+            stmt = stmt.where(Product.is_new == params.new_arrival)
+            count_stmt = count_stmt.where(Product.is_new == params.new_arrival)
+
         if params.best_seller is not None:
             stmt = stmt.where(Product.is_best_seller == params.best_seller)
             count_stmt = count_stmt.where(Product.is_best_seller == params.best_seller)
