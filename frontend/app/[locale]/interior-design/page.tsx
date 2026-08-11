@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowRight, MessageCircle, Phone } from "lucide-react";
+import { ArrowRight, MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 const images = ["kitchen.jpg", "bedroom.jpg", "dining.jpg", "kitchen-dark.jpg", "bedroom-wide.jpg", "kitchen-light.jpg", "open-space.jpg", "bedroom-detail.jpg"];
 
@@ -64,8 +65,8 @@ export default async function InteriorDesignPage({ params: { locale } }: { param
           <h2 className="text-3xl font-semibold">{t("cta_title")}</h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-neutral-300">{t("cta_description")}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href="tel:+84901234567" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600"><Phone className="h-4 w-4" />{t("call")}</a>
-            <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold hover:bg-white/10"><MessageCircle className="h-4 w-4" />{t("zalo")}</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600"><MessageCircle className="h-4 w-4" />{t("call")}</a>
+            <a href={ZALO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3 text-sm font-medium text-neutral-300 hover:bg-white/10"><MessageCircle className="h-4 w-4" />{t("zalo")}</a>
           </div>
         </div>
       </section>

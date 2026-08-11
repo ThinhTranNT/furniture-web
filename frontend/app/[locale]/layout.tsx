@@ -5,6 +5,8 @@ import Navbar from "@/components/Navbar";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import Image from "next/image";
+import { CONTACT_EMAIL, PHONE_DISPLAY, TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -20,6 +22,7 @@ export async function generateMetadata({
   return {
     title: t("title"),
     description: t("description"),
+    icons: { icon: "/Golden_Ocean.png", apple: "/Golden_Ocean.png" },
   };
 }
 
@@ -41,8 +44,9 @@ export default async function LocaleLayout({
 
           <main className="flex-1">{children}</main>
 
-          <footer className="bg-neutral-900 text-neutral-400 text-xs border-t border-neutral-800 py-10 mt-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-6 text-center sm:grid-cols-3 sm:text-left">
+          <footer className="relative overflow-hidden bg-neutral-900 text-neutral-400 text-xs border-t border-neutral-800 py-10 mt-16">
+            <Image src="/Golden_Ocean.png" alt="" width={260} height={260} className="pointer-events-none absolute -right-10 -top-20 opacity-[0.07]" />
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid gap-6 text-center sm:grid-cols-3 sm:text-left">
               <div>
                 <p className="font-semibold text-white text-sm">{tFooter("title")}</p>
                 <p className="mt-1 font-light text-neutral-500">
@@ -53,8 +57,10 @@ export default async function LocaleLayout({
                 <Link href={`/${locale}/about`} className="block font-semibold text-white hover:text-brand-300">
                   {tFooter("about")}
                 </Link>
-                <a href="tel:+84901234567" className="block hover:text-white">0901 234 567</a>
-                <a href="mailto:hello@luxehome.vn" className="block hover:text-white">hello@luxehome.vn</a>
+                <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="block font-semibold text-brand-300 hover:text-white">WhatsApp: {PHONE_DISPLAY}</a>
+                <a href={ZALO_URL} target="_blank" rel="noreferrer" className="block text-neutral-500 hover:text-white">Zalo: {PHONE_DISPLAY}</a>
+                <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="block text-neutral-500 hover:text-white">Telegram: {PHONE_DISPLAY}</a>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="block text-neutral-500 hover:text-white">{CONTACT_EMAIL}</a>
               </div>
               <p className="font-light sm:text-right">
                 {tFooter("copyright", { year: new Date().getFullYear() })}

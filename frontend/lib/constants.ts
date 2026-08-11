@@ -6,6 +6,12 @@ export const ROOMS = [
   { slug: "outdoor", label: "Ngoài Trời" },
 ];
 
+export const PHONE_DISPLAY = "+84 824 694 959";
+export const WHATSAPP_URL = "https://wa.me/84824694959";
+export const ZALO_URL = "https://zalo.me/84824694959";
+export const TELEGRAM_URL = "https://t.me/+84824694959";
+export const CONTACT_EMAIL = "goldenoceaninterior09@gmail.com";
+
 export const CATEGORIES = [
   { slug: "sofa", label: "Sofa" },
   { slug: "giuong", label: "Giường" },

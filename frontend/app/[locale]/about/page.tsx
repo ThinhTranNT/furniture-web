@@ -1,28 +1,32 @@
 import type { Metadata } from "next";
-import { Clock3, Mail, MapPin, Phone, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { Clock3, Mail, MapPin, MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { CONTACT_EMAIL, PHONE_DISPLAY, TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: "about" });
-  return { title: `${t("title")} | LUXE HOME`, description: t("intro") };
+  return { title: `${t("title")} | GOLDEN OCEAN`, description: t("intro") };
 }
 
 export default async function AboutPage({ params: { locale } }: { params: { locale: string } }) {
   const t = await getTranslations({ locale, namespace: "about" });
 
   const contacts = [
-    { icon: Phone, label: t("phone"), value: "0901 234 567", href: "tel:+84901234567" },
-    { icon: Mail, label: t("email"), value: "hello@luxehome.vn", href: "mailto:hello@luxehome.vn" },
+    { icon: MessageCircle, label: t("whatsapp"), value: PHONE_DISPLAY, href: WHATSAPP_URL, primary: true },
+    { icon: MessageCircle, label: t("zalo"), value: PHONE_DISPLAY, href: ZALO_URL },
+    { icon: MessageCircle, label: t("telegram"), value: PHONE_DISPLAY, href: TELEGRAM_URL },
+    { icon: Mail, label: t("email"), value: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
     { icon: MapPin, label: t("address_label"), value: t("address"), href: "https://maps.google.com/?q=Ho+Chi+Minh+City" },
     { icon: Clock3, label: t("hours_label"), value: t("hours") },
   ];
 
   return (
     <div>
-      <section className="bg-neutral-900 py-20 text-white">
-        <div className="max-w-4xl mx-auto px-4 text-center">
-          <Sparkles className="w-7 h-7 mx-auto mb-5 text-brand-300" />
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-300">LUXE HOME</p>
+      <section className="relative overflow-hidden bg-neutral-900 py-20 text-white">
+        <Image src="/Golden_Ocean.png" alt="" width={420} height={420} className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 opacity-10" />
+        <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-brand-300">GOLDEN OCEAN</p>
           <h1 className="mt-3 text-4xl sm:text-5xl font-semibold">{t("title")}</h1>
           <p className="mt-6 text-lg leading-8 text-neutral-300">{t("intro")}</p>
         </div>
@@ -43,9 +47,9 @@ export default async function AboutPage({ params: { locale } }: { params: { loca
             <p className="mt-3 text-neutral-600">{t("contact_intro")}</p>
           </div>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
-            {contacts.map(({ icon: Icon, label, value, href }) => {
+            {contacts.map(({ icon: Icon, label, value, href, primary }) => {
               const content = (
-                <div className="flex gap-4 rounded-2xl border border-neutral-200 p-5 transition-colors hover:border-brand-300">
+                <div className={`flex gap-4 rounded-2xl border p-5 transition-colors ${primary ? "border-brand-300 bg-brand-50/50" : "border-neutral-200 hover:border-brand-300"}`}>
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
                     <Icon className="h-5 w-5" />
                   </span>

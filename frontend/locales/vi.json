@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "LUXE HOME | Catalog Nội Thất Cao Cấp",
+    "title": "GOLDEN OCEAN | Catalog Nội Thất Cao Cấp",
     "description": "Website tra cứu catalog nội thất sang trọng: Sofa, Giường, Tủ, Bàn, Ghế, Đèn trang trí và Đồ trang trí không gian sống."
   },
   "nav": {
@@ -43,23 +43,23 @@
     "design_title": "Từ ý tưởng đến không gian dành riêng cho bạn",
     "design_description": "Chúng tôi thiết kế nội thất trọn gói theo nhu cầu, diện tích và phong cách của bạn, đồng thời lựa chọn nội thất phù hợp để hiện thực hóa ý tưởng.",
     "design_cta": "Khám phá dịch vụ thiết kế",
-    "design_image_alt": "Thiết kế nội thất bếp và phòng ăn của LUXE HOME",
+    "design_image_alt": "Thiết kế nội thất bếp và phòng ăn của GOLDEN OCEAN",
     "title": "Chưa biết sản phẩm nào phù hợp không gian của bạn?",
-    "description": "Liên hệ LUXE HOME để được tư vấn nhanh về sản phẩm, kích thước và cách bố trí.",
-    "call": "Gọi tư vấn",
+    "description": "Liên hệ GOLDEN OCEAN qua WhatsApp để được tư vấn nhanh về sản phẩm, kích thước và cách bố trí.",
+    "call": "Nhắn WhatsApp",
     "zalo": "Nhắn Zalo"
   },
   "interior_design": {
-    "meta_title": "Thiết Kế Nội Thất | LUXE HOME",
-    "meta_description": "Dịch vụ thiết kế nội thất và phối cảnh 3D theo yêu cầu từ LUXE HOME.",
-    "badge": "Interior Design by LUXE HOME",
+    "meta_title": "Thiết Kế Nội Thất | GOLDEN OCEAN",
+    "meta_description": "Dịch vụ thiết kế nội thất và phối cảnh 3D theo yêu cầu từ GOLDEN OCEAN.",
+    "badge": "Interior Design by GOLDEN OCEAN",
     "title": "Không gian trọn vẹn, thiết kế dành riêng cho bạn",
     "intro": "Không chỉ bán từng món nội thất, chúng tôi kiến tạo một tổng thể hài hòa theo thói quen sống, mặt bằng và ngân sách của bạn.",
     "consult": "Bắt đầu dự án",
     "portfolio_badge": "Dự án tiêu biểu",
     "portfolio_title": "Những không gian chúng tôi đã kiến tạo",
     "portfolio_description": "Phối cảnh 3D giúp bạn cảm nhận tỷ lệ, vật liệu, màu sắc và ánh sáng trước khi thi công.",
-    "gallery_alt": "Phối cảnh thiết kế nội thất LUXE HOME {number}",
+    "gallery_alt": "Phối cảnh thiết kế nội thất GOLDEN OCEAN {number}",
     "process_badge": "Quy trình",
     "process_title": "Từ ý tưởng đến không gian hoàn chỉnh",
     "step_1_title": "Tư vấn nhu cầu",
@@ -70,7 +70,7 @@
     "step_3_description": "Chúng tôi tinh chỉnh thiết kế và gợi ý nội thất phù hợp với phương án đã chọn.",
     "cta_title": "Sẵn sàng kiến tạo không gian mới?",
     "cta_description": "Chia sẻ về ngôi nhà và mong muốn của bạn. Đội ngũ thiết kế sẽ liên hệ để tư vấn ban đầu.",
-    "call": "Gọi chuyên viên thiết kế",
+    "call": "WhatsApp chuyên viên",
     "zalo": "Nhắn Zalo"
   },
   "category_section": {
@@ -135,8 +135,8 @@
     "color": "Màu sắc",
     "variants": "Tùy chọn và giá",
     "current_variant": "Giá đang hiển thị",
-    "call_now": "Gọi hotline",
-    "chat_zalo": "Nhắn Zalo",
+    "call_now": "Nhắn WhatsApp",
+    "chat_telegram": "Nhắn Telegram",
     "request_consultation": "Nhận tư vấn sản phẩm này",
     "related_products": "Sản phẩm liên quan",
     "found_count": "Tìm thấy {count} sản phẩm",
@@ -155,8 +155,8 @@
   },
   "faq": {
     "title": "Câu hỏi thường gặp",
-    "subtitle": "Thông tin cần biết trước khi chọn mua nội thất tại LUXE HOME.",
-    "delivery_question": "LUXE HOME có giao hàng không?",
+    "subtitle": "Thông tin cần biết trước khi chọn mua nội thất tại GOLDEN OCEAN.",
+    "delivery_question": "GOLDEN OCEAN có giao hàng không?",
     "delivery_answer": "Có. Chi phí và phạm vi giao hàng được xác nhận theo địa chỉ nhận hàng và kích thước sản phẩm.",
     "installation_question": "Sản phẩm có được hỗ trợ lắp đặt không?",
     "installation_answer": "Các sản phẩm cần lắp ráp sẽ được tư vấn phương án lắp đặt phù hợp khi xác nhận đơn hàng.",
@@ -209,13 +209,15 @@
   },
   "about": {
     "title": "Giới thiệu",
-    "intro": "LUXE HOME mang đến những lựa chọn nội thất tinh tế, giúp mỗi gia đình kiến tạo không gian sống tiện nghi và đậm dấu ấn riêng.",
+    "intro": "GOLDEN OCEAN mang đến những lựa chọn nội thất tinh tế, giúp mỗi gia đình kiến tạo không gian sống tiện nghi và đậm dấu ấn riêng.",
     "story_badge": "Câu chuyện của chúng tôi",
     "story_title": "Nội thất đẹp cho cuộc sống mỗi ngày",
-    "story": "Chúng tôi tuyển chọn sản phẩm dựa trên ba tiêu chí: thiết kế bền vững với thời gian, vật liệu đáng tin cậy và trải nghiệm sử dụng thoải mái. Đội ngũ LUXE HOME luôn sẵn sàng đồng hành từ lúc bạn tìm ý tưởng đến khi hoàn thiện không gian.",
-    "contact_title": "Liên hệ với LUXE HOME",
-    "contact_intro": "Cần tư vấn sản phẩm hoặc bố trí không gian? Hãy gọi điện hoặc gửi email cho chúng tôi.",
-    "phone": "Hotline",
+    "story": "Chúng tôi tuyển chọn sản phẩm dựa trên ba tiêu chí: thiết kế bền vững với thời gian, vật liệu đáng tin cậy và trải nghiệm sử dụng thoải mái. Đội ngũ GOLDEN OCEAN luôn sẵn sàng đồng hành từ lúc bạn tìm ý tưởng đến khi hoàn thiện không gian.",
+    "contact_title": "Liên hệ với GOLDEN OCEAN",
+    "contact_intro": "Cần tư vấn sản phẩm hoặc bố trí không gian? Hãy nhắn WhatsApp cho nhân viên; Zalo là kênh liên hệ phụ.",
+    "whatsapp": "WhatsApp (liên hệ chính)",
+    "zalo": "Zalo (liên hệ phụ)",
+    "telegram": "Telegram",
     "email": "Email",
     "address_label": "Địa chỉ",
     "address": "Thành phố Hồ Chí Minh, Việt Nam",
@@ -223,10 +225,10 @@
     "hours": "Thứ Hai – Thứ Bảy, 8:00 – 18:00"
   },
   "footer": {
-    "title": "LUXE HOME FURNITURE CATALOG",
+    "title": "GOLDEN OCEAN FURNITURE & INTERIOR",
     "description": "Tra cứu & Khám phá phong cách thiết kế không gian sống hiện đại.",
     "about": "Giới thiệu & Liên hệ",
-    "copyright": "© {year} Luxe Home Catalog. All rights reserved."
+    "copyright": "© {year} Golden Ocean. All rights reserved."
   },
   "error": {
     "title": "Có lỗi xảy ra!",

@@ -4,10 +4,11 @@ import CategorySection from "@/components/CategorySection";
 import ProductGrid from "@/components/ProductGrid";
 import { getProducts } from "@/lib/api";
 import { Product } from "@/types/product";
-import { ArrowRight, MessageCircle, MessagesSquare, Phone, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, MessageCircle, MessagesSquare, Ruler, ShieldCheck, Sparkles, Truck } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 export const revalidate = 0;
 
@@ -117,11 +118,11 @@ export default async function HomePage({
           <h2 className="mt-4 text-2xl sm:text-3xl font-semibold">{tConsultation("title")}</h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-neutral-300">{tConsultation("description")}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a href="tel:+84901234567" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600 transition-colors">
-              <Phone className="h-4 w-4" />
+            <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-6 py-3 text-sm font-semibold hover:bg-brand-600 transition-colors">
+              <MessageCircle className="h-4 w-4" />
               {tConsultation("call")}
             </a>
-            <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/30 px-6 py-3 text-sm font-semibold hover:border-white hover:bg-white/10 transition-colors">
+            <a href={ZALO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-6 py-3 text-sm font-medium text-neutral-300 hover:border-white/50 hover:text-white transition-colors">
               <MessageCircle className="h-4 w-4" />
               {tConsultation("zalo")}
             </a>

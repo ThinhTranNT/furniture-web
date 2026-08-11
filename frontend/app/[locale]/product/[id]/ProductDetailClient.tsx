@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
 import { formatVND } from "@/lib/format";
-import { ArrowLeft, CheckCircle2, Info, MessageCircle, Phone, Tag, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, Tag, XCircle } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import ProductGrid from "@/components/ProductGrid";
 import FavoriteButton from "@/components/FavoriteButton";
 import { useTranslations, useLocale } from "next-intl";
+import { TELEGRAM_URL, WHATSAPP_URL } from "@/lib/constants";
 
 interface ProductDetailClientProps {
   product: Product;
@@ -43,7 +44,6 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
     : typeof product.specs?.child_category === "string"
     ? product.specs.child_category
     : null;
-  const sku = typeof product.specs?.sku === "string" ? product.specs.sku : null;
   const variants = Array.isArray(product.specs?.variants)
     ? product.specs.variants.filter(
         (variant: unknown): variant is { variant_name: string; price: number } =>
@@ -147,13 +147,13 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <a href="tel:+84901234567" className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 transition-colors">
-                <Phone className="h-4 w-4" />
+              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+                <MessageCircle className="h-4 w-4" />
                 {t("call_now")}
               </a>
-              <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
-                <MessageCircle className="h-4 w-4" />
-                {t("chat_zalo")}
+              <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600 transition-colors">
+                <Send className="h-4 w-4" />
+                {t("chat_telegram")}
               </a>
               <Link href={`/${locale}/about#contact`} className="col-span-2 rounded-xl border border-neutral-300 px-4 py-3 text-center text-sm font-semibold text-neutral-800 hover:border-brand-400 hover:text-brand-700 transition-colors">
                 {t("request_consultation")}
@@ -211,7 +211,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
           )}
 
           {/* Product Specifications Table */}
-          {(product.dimensions || product.material || product.color || sku || visibleSpecs.length > 0) && (
+          {(product.dimensions || product.material || product.color || visibleSpecs.length > 0) && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                 <Tag className="w-4 h-4 text-brand-600" />
@@ -219,12 +219,6 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
               </h3>
 
               <div className="bg-white rounded-2xl border border-neutral-200 overflow-hidden divide-y divide-neutral-100 text-xs">
-                {sku && (
-                  <div className="grid grid-cols-3 p-3.5">
-                    <span className="font-medium text-neutral-500">SKU</span>
-                    <span className="col-span-2 font-semibold text-neutral-900">{sku}</span>
-                  </div>
-                )}
                 {product.dimensions && (
                   <div className="grid grid-cols-3 p-3.5">
                     <span className="font-medium text-neutral-500">{t("dimensions")}</span>
@@ -281,13 +275,13 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
-        <a href="tel:+84901234567" className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-3 py-3 text-sm font-semibold text-white">
-          <Phone className="h-4 w-4" />
+        <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-3 text-sm font-semibold text-white">
+          <MessageCircle className="h-4 w-4" />
           {t("call_now")}
         </a>
-        <a href="https://zalo.me/84901234567" target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-3 text-sm font-semibold text-white">
-          <MessageCircle className="h-4 w-4" />
-          {t("chat_zalo")}
+        <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-3 text-sm font-semibold text-white">
+          <Send className="h-4 w-4" />
+          {t("chat_telegram")}
         </a>
       </div>
     </div>

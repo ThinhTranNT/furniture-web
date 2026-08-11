@@ -14,7 +14,7 @@ export default function HeroSection() {
       {/* Background Image with Subtle Parallax/Zoom effect */}
       <Image
         src="https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=2000&q=80"
-        alt="Luxe Home Luxury Furniture"
+        alt="Golden Ocean luxury furniture"
         fill
         priority
         className="object-cover object-center opacity-70 scale-105 transition-transform duration-1000"
