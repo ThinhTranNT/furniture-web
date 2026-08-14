@@ -1,14 +1,28 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
-from app.schemas.product import ProductResponse, ProductListResponse, ProductQueryParams, ProductCreate, ProductUpdate
+from app.schemas.product import (
+    ProductAdminListResponse,
+    ProductAdminResponse,
+    ProductResponse,
+    ProductListResponse,
+    ProductQueryParams,
+    ProductCreate,
+    ProductUpdate,
+)
 from app.core.auth import require_admin_key
 from app.services.product_service import ProductService
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
 
 def service_error(exc):
+    if isinstance(exc, IntegrityError):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="SKU or localized slug already exists",
+        ) from exc
     detail = str(exc)
     raise HTTPException(status_code=status.HTTP_409_CONFLICT if "Slug" in detail else status.HTTP_400_BAD_REQUEST, detail=detail)
 
@@ -25,6 +39,7 @@ async def get_products(
     new_arrival: bool | None = Query(default=None, description="Filter new-arrival products"),
     best_seller: bool | None = Query(default=None, description="Filter best seller products"),
     in_stock: bool | None = Query(default=None, description="Filter in stock products"),
+    locale: str = Query(default="vi", alias="lang", pattern="^(vi|en|km)$", description="Product content language"),
     db: AsyncSession = Depends(get_db)
 ):
     params = ProductQueryParams(
@@ -38,12 +53,13 @@ async def get_products(
         featured=featured,
         new_arrival=new_arrival,
         best_seller=best_seller,
-        in_stock=in_stock
+        in_stock=in_stock,
+        locale=locale
     )
 
     products, total_items, total_pages = await ProductService.get_products(db, params)
 
-    items = [ProductResponse.from_orm_model(p) for p in products]
+    items = [ProductResponse.from_orm_model(p, locale) for p in products]
 
     return ProductListResponse(
         items=items,
@@ -53,9 +69,42 @@ async def get_products(
         total_pages=total_pages
     )
 
+
+@router.get(
+    "/admin",
+    response_model=ProductAdminListResponse,
+    dependencies=[Depends(require_admin_key)],
+    summary="Retrieve products with all translations",
+)
+async def get_admin_products(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=10, ge=1, le=100),
+    category: str | None = None,
+    room: str | None = None,
+    search: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
+    params = ProductQueryParams(
+        page=page,
+        limit=limit,
+        category=category,
+        room=room,
+        search=search,
+        search_all_languages=True,
+    )
+    products, total_items, total_pages = await ProductService.get_products(db, params)
+    return ProductAdminListResponse(
+        items=[ProductAdminResponse.from_orm_model(product) for product in products],
+        total_items=total_items,
+        page=page,
+        limit=limit,
+        total_pages=total_pages,
+    )
+
 @router.get("/{product_id}", response_model=ProductResponse, summary="Get product details by ID")
 async def get_product_by_id(
     product_id: int,
+    locale: str = Query(default="vi", alias="lang", pattern="^(vi|en|km)$", description="Product content language"),
     db: AsyncSession = Depends(get_db)
 ):
     product = await ProductService.get_product_by_id(db, product_id)
@@ -65,20 +114,20 @@ async def get_product_by_id(
             detail=f"Product with ID '{product_id}' not found."
         )
 
-    return ProductResponse.from_orm_model(product)
+    return ProductResponse.from_orm_model(product, locale)
 
-@router.post("", response_model=ProductResponse, dependencies=[Depends(require_admin_key)], status_code=201)
+@router.post("", response_model=ProductAdminResponse, dependencies=[Depends(require_admin_key)], status_code=201)
 async def create_product(data: ProductCreate, db: AsyncSession = Depends(get_db)):
-    try: return ProductResponse.from_orm_model(await ProductService.create_product(db, data))
-    except ValueError as exc: service_error(exc)
+    try: return ProductAdminResponse.from_orm_model(await ProductService.create_product(db, data))
+    except (IntegrityError, ValueError) as exc: service_error(exc)
 
-@router.patch("/{product_id}", response_model=ProductResponse, dependencies=[Depends(require_admin_key)])
+@router.patch("/{product_id}", response_model=ProductAdminResponse, dependencies=[Depends(require_admin_key)])
 async def update_product(product_id: int, data: ProductUpdate, db: AsyncSession = Depends(get_db)):
     try:
         product = await ProductService.update_product(db, product_id, data)
         if not product: raise HTTPException(status_code=404, detail="Product not found")
-        return ProductResponse.from_orm_model(product)
-    except ValueError as exc: service_error(exc)
+        return ProductAdminResponse.from_orm_model(product)
+    except (IntegrityError, ValueError) as exc: service_error(exc)
 
 @router.delete("/{product_id}", status_code=204, dependencies=[Depends(require_admin_key)])
 async def delete_product(product_id: int, db: AsyncSession = Depends(get_db)):

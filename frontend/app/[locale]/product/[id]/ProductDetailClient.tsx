@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
-import { ArrowLeft, CheckCircle2, Info, MessageCircle, Send, Tag, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, MessageCircle, Send, Tag, XCircle } from "lucide-react";
 import ProductGallery from "@/components/ProductGallery";
 import ProductGrid from "@/components/ProductGrid";
 import FavoriteButton from "@/components/FavoriteButton";
@@ -41,19 +41,18 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
     ? tSub.has(product.sub_category)
       ? tSub(product.sub_category)
       : product.sub_category
-    : typeof product.specs?.child_category === "string"
-    ? product.specs.child_category
     : null;
   const variants = Array.isArray(product.specs?.variants)
     ? product.specs.variants.filter(
-        (variant: unknown): variant is { variant_name: string; price: number; original_price?: number | null } =>
+        (variant: unknown): variant is { code: string; name: string; price: number; original_price?: number | null } =>
           !!variant &&
           typeof variant === "object" &&
-          typeof (variant as { variant_name?: unknown }).variant_name === "string" &&
+          typeof (variant as { code?: unknown }).code === "string" &&
+          typeof (variant as { name?: unknown }).name === "string" &&
           typeof (variant as { price?: unknown }).price === "number"
       )
     : [];
-  const hiddenSpecKeys = ["sku", "variants", "child_category", "price_on_request", "room_en", "parent_category_en"];
+  const hiddenSpecKeys = ["sku", "variants", "price_on_request"];
   const visibleSpecs = Object.entries(product.specs || {}).filter(([key]) => !hiddenSpecKeys.includes(key));
   const faqKeys = ["delivery", "installation", "warranty", "customization", "payment", "lead_time"] as const;
 
@@ -107,18 +106,21 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
               <FavoriteButton productId={product.id} />
             </div>
 
-            {/* EN Disclaimer Notice if locale is en */}
-            {locale === "en" && (
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
-                <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>{t("vn_data_disclaimer")}</span>
-              </div>
+            {product.is_fallback && (
+              <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                {t("fallback_notice")}
+              </p>
             )}
 
             {/* Price */}
             <div className="p-4 rounded-2xl bg-neutral-100/70 border border-neutral-200/60 flex items-center justify-between">
               <div>
-                <ProductPrice price={product.price} originalPrice={product.original_price} size="detail" />
+                <ProductPrice
+                  price={product.price}
+                  originalPrice={product.original_price}
+                  priceOnRequest={product.price_on_request}
+                  size="detail"
+                />
               </div>
 
               <div
@@ -183,7 +185,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             </div>
           )}
 
-          {variants.length > 0 && (
+          {!product.price_on_request && variants.length > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-neutral-900 flex items-center gap-2">
                 <Tag className="w-4 h-4 text-brand-600" />
@@ -193,8 +195,8 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                 {variants.map((variant) => {
                   const isCurrent = Number(variant.price) === Number(product.price);
                   return (
-                    <div key={`${variant.variant_name}-${variant.price}`} className="flex items-center justify-between gap-4 p-3.5 text-sm">
-                      <span className="font-medium text-neutral-700">{variant.variant_name}</span>
+                    <div key={variant.code} className="flex items-center justify-between gap-4 p-3.5 text-sm">
+                      <span className="font-medium text-neutral-700">{variant.name}</span>
                       <div className="text-right">
                         <ProductPrice price={variant.price} originalPrice={variant.original_price} showLabel={false} />
                         {isCurrent && <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">{t("current_variant")}</span>}
@@ -235,7 +237,7 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
                 )}
                 {visibleSpecs.map(([key, value]) => (
                     <div key={key} className="grid grid-cols-3 p-3.5">
-                      <span className="font-medium text-neutral-500">{key}</span>
+                      <span className="font-medium text-neutral-500">{key === "warranty" ? t("warranty") : key}</span>
                       <span className="col-span-2 font-semibold text-neutral-900">{String(value)}</span>
                     </div>
                   ))}

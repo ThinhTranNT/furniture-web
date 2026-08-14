@@ -1,18 +1,36 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getProductById, getProducts } from "@/lib/api";
 import { Product } from "@/types/product";
 import ProductDetailClient from "./ProductDetailClient";
 
 export const revalidate = 0;
+const getProduct = cache(getProductById);
 
 interface ProductDetailPageProps {
   params: {
     id: string;
+    locale: string;
+  };
+}
+
+function productLocale(locale: string) {
+  return locale === "en" || locale === "km" ? locale : "vi";
+}
+
+export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
+  const product = await getProduct(params.id, productLocale(params.locale));
+  if (!product) return {};
+  return {
+    title: product.seo_title || `${product.name} | GOLDEN OCEAN`,
+    description: product.seo_description || product.short_description || product.description || undefined,
   };
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
-  const product = await getProductById(params.id);
+  const locale = productLocale(params.locale);
+  const product = await getProduct(params.id, locale);
 
   if (!product) {
     notFound();
@@ -24,7 +42,7 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
 
   if (category || room) {
     try {
-      const related = await getProducts({ limit: 5, ...(category ? { category } : { room }) });
+      const related = await getProducts({ limit: 5, locale, ...(category ? { category } : { room }) });
       relatedProducts = related.items.filter((item) => item.id !== product.id).slice(0, 4);
     } catch (error) {
       console.error("Failed to load related products:", error);

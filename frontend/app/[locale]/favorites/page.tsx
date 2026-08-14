@@ -28,14 +28,14 @@ export default function FavoritesPage() {
     setError(false);
 
     try {
-      const results = await Promise.all(ids.map(getProductById));
+      const results = await Promise.all(ids.map((id) => getProductById(id, locale)));
       setProducts(results.filter((product): product is Product => product !== null));
     } catch {
       setError(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     loadFavorites();

@@ -30,7 +30,7 @@ export default async function HomePage({
 
   let featuredProducts: Product[] = [];
   try {
-    const data = await getProducts({ featured: true, limit: 8 });
+    const data = await getProducts({ featured: true, limit: 8, locale: locale === "en" || locale === "km" ? locale : "vi" });
     featuredProducts = data.items;
   } catch (error) {
     console.error("Failed to load featured products:", error);

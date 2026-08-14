@@ -1,9 +1,38 @@
-from decimal import Decimal
 from datetime import datetime
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from decimal import Decimal
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
 from app.schemas.category import CategoryResponse
 from app.schemas.room import RoomResponse
+
+
+LanguageCode = Literal["vi", "en", "km"]
+LANGUAGE_FALLBACKS: dict[str, tuple[str, ...]] = {
+    "vi": ("vi",),
+    "en": ("en", "vi"),
+    "km": ("km", "en", "vi"),
+}
+
+
+class ProductTranslationInput(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = None
+    short_description: Optional[str] = None
+    material: Optional[str] = None
+    color: Optional[str] = Field(default=None, max_length=100)
+    dimensions_text: Optional[str] = Field(default=None, max_length=255)
+    slug: Optional[str] = Field(default=None, max_length=255)
+    seo_title: Optional[str] = Field(default=None, max_length=255)
+    seo_description: Optional[str] = None
+    specs: Optional[Dict[str, Any]] = None
+
+    @field_validator("name", "slug", mode="before")
+    @classmethod
+    def trim_optional_identifier(cls, value):
+        return value.strip() or None if isinstance(value, str) else value
+
 
 class ProductImageResponse(BaseModel):
     id: int
@@ -13,40 +42,74 @@ class ProductImageResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
-class ProductBase(BaseModel):
-    name: str = Field(min_length=1, max_length=255)
-    slug: str = Field(min_length=1, max_length=255)
-    description: Optional[str] = None
-    price: Decimal = Field(ge=0)
-    original_price: Optional[Decimal] = Field(default=None, ge=0)
-    category_id: Optional[int] = None
-    sub_category: Optional[str] = None
-    in_stock: bool = True
-    is_new: bool = False
-    is_featured: bool = False
-    is_best_seller: bool = False
-    rating: float = Field(default=5.0, ge=0, le=5)
-    dimensions: Optional[str] = None
-    material: Optional[str] = None
-    color: Optional[str] = None
-    specs: Optional[Dict[str, Any]] = None
 
 class ProductImageInput(BaseModel):
     image_url: str = Field(pattern=r"^(https?://|/media/products/)", max_length=500)
     is_primary: bool = False
     display_order: int = Field(default=0, ge=0)
 
+
+class ProductFields(BaseModel):
+    sku: Optional[str] = Field(default=None, max_length=100)
+    price: Decimal = Field(ge=0)
+    original_price: Optional[Decimal] = Field(default=None, ge=0)
+    category_id: Optional[int] = None
+    sub_category: Optional[str] = None
+    in_stock: bool = True
+    price_on_request: bool = False
+    is_new: bool = False
+    is_featured: bool = False
+    is_best_seller: bool = False
+    rating: float = Field(default=5.0, ge=0, le=5)
+
+
+class ProductBase(ProductFields):
+    name: str = Field(min_length=1, max_length=255)
+    slug: str = Field(min_length=1, max_length=255)
+    description: Optional[str] = None
+    dimensions: Optional[str] = Field(default=None, max_length=255)
+    material: Optional[str] = None
+    color: Optional[str] = Field(default=None, max_length=100)
+    specs: Optional[Dict[str, Any]] = None
+    translations: Dict[LanguageCode, ProductTranslationInput] = Field(default_factory=dict)
+
+    @field_validator("name", "slug", mode="before")
+    @classmethod
+    def trim_required_identifier(cls, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("must not be blank")
+        return value.strip()
+
+
 class ProductCreate(ProductBase):
     room_ids: List[int] = Field(default_factory=list)
     images: List[ProductImageInput] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def one_primary(self):
+    def valid_product(self):
         if sum(image.is_primary for image in self.images) > 1:
             raise ValueError("Only one image can be primary")
+        vi = self.translations.get("vi")
+        if vi is None:
+            vi = ProductTranslationInput(
+                name=self.name,
+                slug=self.slug,
+                description=self.description,
+                dimensions_text=self.dimensions,
+                material=self.material,
+                color=self.color,
+            )
+        else:
+            vi = vi.model_copy(update={
+                "name": vi.name or self.name,
+                "slug": vi.slug or self.slug,
+            })
+        self.translations["vi"] = vi
         return self
 
+
 class ProductUpdate(BaseModel):
+    sku: Optional[str] = Field(default=None, max_length=100)
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
     slug: Optional[str] = Field(default=None, min_length=1, max_length=255)
     description: Optional[str] = None
@@ -57,73 +120,200 @@ class ProductUpdate(BaseModel):
     room_ids: Optional[List[int]] = None
     images: Optional[List[ProductImageInput]] = None
     in_stock: Optional[bool] = None
+    price_on_request: Optional[bool] = None
     is_new: Optional[bool] = None
     is_featured: Optional[bool] = None
     is_best_seller: Optional[bool] = None
     rating: Optional[float] = Field(default=None, ge=0, le=5)
-    dimensions: Optional[str] = None
+    dimensions: Optional[str] = Field(default=None, max_length=255)
     material: Optional[str] = None
-    color: Optional[str] = None
+    color: Optional[str] = Field(default=None, max_length=100)
     specs: Optional[Dict[str, Any]] = None
+    translations: Optional[Dict[LanguageCode, ProductTranslationInput]] = None
+
+    @field_validator("name", "slug", mode="before")
+    @classmethod
+    def trim_updated_identifier(cls, value):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("must not be blank")
+        return value.strip()
 
     @model_validator(mode="after")
     def one_primary(self):
         if self.images and sum(image.is_primary for image in self.images) > 1:
             raise ValueError("Only one image can be primary")
+        vi = self.translations.get("vi") if self.translations else None
+        if vi:
+            if "name" in vi.model_fields_set and vi.name is None:
+                raise ValueError("Vietnamese translation name must not be blank")
+            if "slug" in vi.model_fields_set and vi.slug is None:
+                raise ValueError("Vietnamese translation slug must not be blank")
         return self
 
-class ProductResponse(ProductBase):
+
+class ProductResponse(ProductFields):
     id: int
+    name: str
+    slug: str
+    description: Optional[str] = None
+    short_description: Optional[str] = None
+    dimensions: Optional[str] = None
+    material: Optional[str] = None
+    color: Optional[str] = None
+    specs: Optional[Dict[str, Any]] = None
+    seo_title: Optional[str] = None
+    seo_description: Optional[str] = None
+    requested_language: LanguageCode
+    language_code: LanguageCode
+    is_fallback: bool
     created_at: datetime
     updated_at: datetime
-
     category: Optional[CategoryResponse] = None
-    rooms: List[RoomResponse] = []
-    images: List[ProductImageResponse] = []
-    
-    # Backwards compatible flat fields for UI rendering convenience
+    rooms: List[RoomResponse] = Field(default_factory=list)
+    images: List[ProductImageResponse] = Field(default_factory=list)
     category_name: Optional[str] = None
     category_slug: Optional[str] = None
-    room_slugs: List[str] = []
+    room_slugs: List[str] = Field(default_factory=list)
     primary_image_url: str = ""
 
     model_config = ConfigDict(from_attributes=True)
 
     @classmethod
-    def from_orm_model(cls, product) -> "ProductResponse":
-        img_url = product.primary_image_url
-        cat_name = product.category.name if product.category else None
-        cat_slug = product.category.slug if product.category else None
-        r_slugs = [r.slug for r in product.rooms] if product.rooms else []
+    def from_orm_model(
+        cls,
+        product,
+        locale: str = "vi",
+        redact_price_on_request: bool = True,
+    ) -> "ProductResponse":
+        requested = locale if locale in LANGUAGE_FALLBACKS else "vi"
+        by_language = {item.language_code: item for item in product.translations}
+        candidates = [
+            by_language[code]
+            for code in LANGUAGE_FALLBACKS[requested]
+            if code in by_language
+        ]
+        selected = next((item for item in candidates if item.name and item.name.strip()), None)
+
+        def localized(field: str, legacy=None):
+            for translation in candidates:
+                value = getattr(translation, field)
+                if value is not None and (not isinstance(value, str) or value.strip()):
+                    return value
+            return None
+
+        specs = dict(product.specs or {})
+        variant_names: dict[str, str] = {}
+        for translation in reversed(candidates):
+            if translation.specs:
+                specs.update({
+                    key: value
+                    for key, value in translation.specs.items()
+                    if key not in {"variant_names", "variants"}
+                })
+                names = translation.specs.get("variant_names")
+                if isinstance(names, dict):
+                    variant_names.update({
+                        str(code): name
+                        for code, name in names.items()
+                        if isinstance(name, str) and name.strip()
+                    })
+        if isinstance(specs.get("variants"), list):
+            variants = []
+            for raw_variant in specs["variants"]:
+                if not isinstance(raw_variant, dict):
+                    continue
+                code = str(raw_variant.get("code") or "")
+                variant = {
+                    key: raw_variant[key]
+                    for key in ("code", "price", "original_price")
+                    if key in raw_variant
+                }
+                variant["name"] = variant_names.get(code) or code
+                variants.append(variant)
+            specs["variants"] = variants
+        hide_price = redact_price_on_request and product.price_on_request
+        if hide_price and isinstance(specs.get("variants"), list):
+            specs["variants"] = [
+                {key: value for key, value in variant.items() if key not in {"price", "original_price"}}
+                if isinstance(variant, dict) else variant
+                for variant in specs["variants"]
+            ]
+
+        name = localized("name")
+        slug = localized("slug")
+        if not name or not slug:
+            raise ValueError(f"Product {product.id} has no valid Vietnamese translation")
 
         return cls(
             id=product.id,
-            name=product.name,
-            slug=product.slug,
-            description=product.description,
-            price=product.price,
-            original_price=product.original_price,
+            name=name,
+            slug=slug,
+            description=localized("description"),
+            short_description=localized("short_description"),
+            price=0 if hide_price else product.price,
+            sku=product.sku,
+            original_price=None if hide_price else product.original_price,
             category_id=product.category_id,
             sub_category=product.sub_category,
             in_stock=product.in_stock,
+            price_on_request=product.price_on_request,
             is_new=product.is_new,
             is_featured=product.is_featured,
             is_best_seller=product.is_best_seller,
             rating=product.rating,
-            dimensions=product.dimensions,
-            material=product.material,
-            color=product.color,
-            specs=product.specs,
+            dimensions=localized("dimensions_text"),
+            material=localized("material"),
+            color=localized("color"),
+            specs=specs,
+            seo_title=localized("seo_title"),
+            seo_description=localized("seo_description"),
+            requested_language=requested,
+            language_code=selected.language_code if selected else "vi",
+            is_fallback=bool(selected and selected.language_code != requested),
             created_at=product.created_at,
             updated_at=product.updated_at,
             category=CategoryResponse.model_validate(product.category) if product.category else None,
-            rooms=[RoomResponse.model_validate(r) for r in product.rooms] if product.rooms else [],
-            images=[ProductImageResponse.model_validate(img) for img in product.images] if product.images else [],
-            category_name=cat_name,
-            category_slug=cat_slug,
-            room_slugs=r_slugs,
-            primary_image_url=img_url
+            rooms=[RoomResponse.model_validate(room) for room in product.rooms],
+            images=[ProductImageResponse.model_validate(image) for image in product.images],
+            category_name=product.category.name if product.category else None,
+            category_slug=product.category.slug if product.category else None,
+            room_slugs=[room.slug for room in product.rooms],
+            primary_image_url=product.primary_image_url,
         )
+
+
+class ProductAdminResponse(ProductResponse):
+    translations: Dict[LanguageCode, ProductTranslationInput]
+
+    @classmethod
+    def from_orm_model(cls, product) -> "ProductAdminResponse":
+        public = ProductResponse.from_orm_model(
+            product,
+            "vi",
+            redact_price_on_request=False,
+        ).model_dump()
+        public["specs"] = {
+            key: value
+            for key, value in (product.specs or {}).items()
+            if key not in {"Bảo hành", "warranty"}
+        }
+        translations = {
+            item.language_code: ProductTranslationInput(
+                name=item.name,
+                description=item.description,
+                short_description=item.short_description,
+                material=item.material,
+                color=item.color,
+                dimensions_text=item.dimensions_text,
+                slug=item.slug,
+                seo_title=item.seo_title,
+                seo_description=item.seo_description,
+                specs=item.specs,
+            )
+            for item in product.translations
+        }
+        return cls(**public, translations=translations)
+
 
 class ProductListResponse(BaseModel):
     items: List[ProductResponse]
@@ -132,6 +322,15 @@ class ProductListResponse(BaseModel):
     limit: int
     total_pages: int
 
+
+class ProductAdminListResponse(BaseModel):
+    items: List[ProductAdminResponse]
+    total_items: int
+    page: int
+    limit: int
+    total_pages: int
+
+
 class ProductQueryParams(BaseModel):
     page: int = Field(default=1, ge=1)
     limit: int = Field(default=12, ge=1, le=100)
@@ -139,8 +338,10 @@ class ProductQueryParams(BaseModel):
     room: Optional[str] = None
     sub_category: Optional[str] = None
     search: Optional[str] = None
-    sort: Optional[str] = None  # price_asc, price_desc, name, newest
+    sort: Optional[str] = None
     featured: Optional[bool] = None
     new_arrival: Optional[bool] = None
     best_seller: Optional[bool] = None
     in_stock: Optional[bool] = None
+    locale: LanguageCode = "vi"
+    search_all_languages: bool = False

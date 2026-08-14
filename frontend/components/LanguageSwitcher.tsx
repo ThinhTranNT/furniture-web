@@ -6,7 +6,8 @@ import { Globe } from "lucide-react";
 
 const LANGUAGES = [
   { code: "vi", label: "Tiếng Việt", flag: "🇻🇳" },
-  { code: "en", label: "English", flag: "🇬🇧" }
+  { code: "en", label: "English", flag: "🇬🇧" },
+  { code: "km", label: "ភាសាខ្មែរ", flag: "🇰🇭" }
 ];
 
 export default function LanguageSwitcher() {
@@ -20,7 +21,7 @@ export default function LanguageSwitcher() {
 
     // Replace locale prefix in current pathname
     const segments = pathname.split("/");
-    if (segments[1] === "vi" || segments[1] === "en") {
+    if (["vi", "en", "km"].includes(segments[1])) {
       segments[1] = newLocale;
     } else {
       segments.unshift("", newLocale);

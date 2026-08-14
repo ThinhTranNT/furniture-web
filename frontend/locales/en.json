@@ -127,19 +127,20 @@
     "add_favorite": "Add to favorites",
     "remove_favorite": "Remove from favorites",
     "back_to_list": "Back to products list",
+    "fallback_notice": "This product is shown in another language because the selected translation is not available yet.",
     "suitable_rooms": "Suitable Spaces",
     "specifications": "Specifications",
     "dimensions": "Dimensions",
     "material": "Material",
     "color": "Color",
+    "warranty": "Warranty",
     "variants": "Options and pricing",
     "current_variant": "Current price",
     "call_now": "Chat on WhatsApp",
     "chat_telegram": "Chat on Telegram",
     "request_consultation": "Get advice on this product",
     "related_products": "Related products",
-    "found_count": "Found {count} products",
-    "vn_data_disclaimer": "Product information is currently available in Vietnamese only."
+    "found_count": "Found {count} products"
   },
   "favorites": {
     "badge": "Saved",

@@ -23,16 +23,34 @@ export interface ProductImage {
   display_order: number;
 }
 
+export type LanguageCode = "vi" | "en" | "km";
+
+export interface ProductTranslation {
+  name?: string | null;
+  description?: string | null;
+  short_description?: string | null;
+  material?: string | null;
+  color?: string | null;
+  dimensions_text?: string | null;
+  slug?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  specs?: Record<string, any> | null;
+}
+
 export interface Product {
   id: number;
+  sku?: string | null;
   name: string;
   slug: string;
   description?: string | null;
+  short_description?: string | null;
   price: number;
   original_price?: number | null;
   category_id?: number | null;
   sub_category?: string | null;
   in_stock: boolean;
+  price_on_request: boolean;
   is_new: boolean;
   is_featured: boolean;
   is_best_seller: boolean;
@@ -41,6 +59,12 @@ export interface Product {
   material?: string | null;
   color?: string | null;
   specs?: Record<string, any> | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  requested_language: LanguageCode;
+  language_code: LanguageCode;
+  is_fallback: boolean;
+  translations?: Partial<Record<LanguageCode, ProductTranslation>>;
   created_at: string;
   updated_at: string;
 
@@ -76,4 +100,5 @@ export interface ProductQueryParams {
   new_arrival?: boolean;
   best_seller?: boolean;
   in_stock?: boolean;
+  locale?: LanguageCode;
 }

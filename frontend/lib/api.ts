@@ -48,6 +48,9 @@ function buildQueryString(params: ProductQueryParams): string {
   if (params.in_stock !== undefined) {
     query.set("in_stock", params.in_stock ? "true" : "false");
   }
+  if (params.locale) {
+    query.set("lang", params.locale);
+  }
 
   const queryString = query.toString();
   return queryString ? `?${queryString}` : "";
@@ -69,9 +72,9 @@ export async function getProducts(params: ProductQueryParams = {}): Promise<Prod
   return res.json();
 }
 
-export async function getProductById(id: number | string): Promise<Product | null> {
+export async function getProductById(id: number | string, locale?: string): Promise<Product | null> {
   const apiBaseUrl = getApiBaseUrl();
-  const url = `${apiBaseUrl}/api/products/${id}`;
+  const url = `${apiBaseUrl}/api/products/${id}${locale ? `?lang=${encodeURIComponent(locale)}` : ""}`;
 
   const res = await fetch(url, {
     cache: "no-store",

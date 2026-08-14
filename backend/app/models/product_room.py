@@ -13,5 +13,6 @@ class ProductRoom(Base):
     room_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("rooms.id", ondelete="CASCADE"),
-        primary_key=True
+        primary_key=True,
+        index=True,
     )

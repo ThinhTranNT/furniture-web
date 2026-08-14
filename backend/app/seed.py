@@ -8,9 +8,13 @@ from app.models.category import Category
 from app.models.room import Room
 from app.models.product import Product
 from app.models.product_image import ProductImage
+from app.models.product_translation import ProductTranslation
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("seed")
+
+VND_PER_USD = Decimal("26000")
+TEN = Decimal("10")
 
 CATEGORIES_DATA = [
     {"name": "Sofa", "slug": "sofa", "icon": "Sofa", "description": "Sofa da, nỉ cao cấp cho phòng khách", "display_order": 1},
@@ -289,10 +293,15 @@ RAW_PRODUCTS = [
 ]
 
 
+def _usd_price(vnd: Decimal) -> Decimal:
+    rounded = (vnd / VND_PER_USD / TEN).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * TEN
+    return max(TEN, rounded) - Decimal("1")
+
+
 def seed_prices(base_price: Decimal, product_number: int) -> tuple[Decimal, Decimal | None]:
     catalog_price = base_price * Decimal(3)
     if (product_number - 1) % 10 >= 7:
-        return catalog_price, None
+        return _usd_price(catalog_price), None
     if catalog_price < Decimal("15000000"):
         rate = 20 + product_number % 11
     elif catalog_price < Decimal("40000000"):
@@ -302,7 +311,7 @@ def seed_prices(base_price: Decimal, product_number: int) -> tuple[Decimal, Deci
     sale_price = (
         catalog_price * Decimal(100 - rate) / Decimal(100) / Decimal("100000")
     ).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * Decimal("100000")
-    return sale_price, catalog_price
+    return _usd_price(sale_price), _usd_price(catalog_price)
 
 async def seed_database():
     async with AsyncSessionLocal() as session:
@@ -346,6 +355,28 @@ async def seed_database():
                 r_slugs = raw_p.pop("room_slugs")
                 img_urls = raw_p.pop("images")
                 raw_p["price"], raw_p["original_price"] = seed_prices(raw_p["price"], product_index + 1)
+                raw_p["specs"] = dict(raw_p.get("specs") or {})
+                warranty = (raw_p.get("specs") or {}).pop("Bảo hành", None)
+                variant_names = {}
+                variants = []
+                for position, raw_variant in enumerate(raw_p["specs"].get("variants", []), start=1):
+                    variant = dict(raw_variant)
+                    code = str(variant.get("code") or f"v{position}")
+                    name = variant.pop("variant_name", None)
+                    if name:
+                        variant_names[code] = name
+                    variants.append({
+                        key: value
+                        for key, value in {**variant, "code": code}.items()
+                        if key in {"code", "price", "original_price"}
+                    })
+                if "variants" in raw_p["specs"]:
+                    raw_p["specs"]["variants"] = variants
+                translation_specs = {}
+                if warranty:
+                    translation_specs["warranty"] = warranty
+                if variant_names:
+                    translation_specs["variant_names"] = variant_names
 
                 category_obj = cat_map.get(cat_slug)
                 assigned_rooms = [room_map[rs] for rs in r_slugs if rs in room_map]
@@ -356,6 +387,18 @@ async def seed_database():
                     **raw_p
                 )
                 product.rooms = assigned_rooms
+                product.translations.append(
+                    ProductTranslation(
+                        language_code="vi",
+                        name=raw_p["name"],
+                        description=raw_p.get("description"),
+                        dimensions_text=raw_p.get("dimensions"),
+                        material=raw_p.get("material"),
+                        color=raw_p.get("color"),
+                        slug=raw_p["slug"],
+                        specs=translation_specs or None,
+                    )
+                )
 
                 # Attach product images
                 for idx, url in enumerate(img_urls):

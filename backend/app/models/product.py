@@ -11,11 +11,13 @@ if TYPE_CHECKING:
     from app.models.category import Category
     from app.models.room import Room
     from app.models.product_image import ProductImage
+    from app.models.product_translation import ProductTranslation
 
 class Product(Base):
     __tablename__ = "products"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sku: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     slug: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -32,14 +34,15 @@ class Product(Base):
     sub_category: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
 
     in_stock: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False, index=True)
+    price_on_request: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_new: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_best_seller: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
 
-    dimensions: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    dimensions: Mapped[str | None] = mapped_column(String(255), nullable=True)
     material: Mapped[str | None] = mapped_column(Text, nullable=True)
-    color: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    color: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     specs: Mapped[Dict[str, Any] | None] = mapped_column(
         JSONB().with_variant(JSON(), "sqlite"),
@@ -71,6 +74,11 @@ class Product(Base):
         back_populates="product",
         cascade="all, delete-orphan",
         order_by="ProductImage.display_order"
+    )
+    translations: Mapped[List["ProductTranslation"]] = relationship(
+        "ProductTranslation",
+        back_populates="product",
+        cascade="all, delete-orphan",
     )
 
     @property

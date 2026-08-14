@@ -3,10 +3,9 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { getProducts } from '@/lib/api';
-import { formatVND } from '@/lib/format';
+import { formatUSD } from '@/lib/format';
 import { Category, Product, ProductListResponse, Room } from '@/types/product';
-import { removeProduct, saveProduct } from './actions';
+import { loadProducts, removeProduct, saveProduct } from './actions';
 import ProductForm from './ProductForm';
 
 export default function ProductAdmin({
@@ -28,7 +27,9 @@ export default function ProductAdmin({
 
   async function reload(page = 1, query = search, categorySlug = category, roomSlug = room) {
     try {
-      setData(await getProducts({ limit: 10, page, search: query, category: categorySlug, room: roomSlug }));
+      const result = await loadProducts({ limit: 10, page, search: query, category: categorySlug, room: roomSlug });
+      if (!result.ok) throw new Error(result.error);
+      setData(result.data);
     } catch {
       setMessage('Không thể tải danh sách sản phẩm.');
     }
@@ -103,11 +104,11 @@ export default function ProductAdmin({
                       <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
                         {product.primary_image_url ? <Image src={product.primary_image_url} alt="" fill sizes="56px" className="object-cover" /> : <Package className="m-4 h-6 w-6 text-neutral-400" />}
                       </div>
-                      <div className="min-w-0"><p className="max-w-md truncate font-semibold text-neutral-900">{product.name}</p><p className="mt-0.5 text-xs text-neutral-400">#{product.id} · {String(product.specs?.sku || 'Chưa có SKU')}</p></div>
+                      <div className="min-w-0"><p className="max-w-md truncate font-semibold text-neutral-900">{product.name}</p><p className="mt-0.5 text-xs text-neutral-400">#{product.id} · {product.sku || 'Chưa có SKU'}</p></div>
                     </div>
                   </td>
                   <td className="px-4 py-3"><span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-medium">{product.category_name || 'Chưa gán'}</span></td>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatVND(product.price)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatUSD(product.price)}</td>
                   <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${product.in_stock ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-500'}`}>{product.in_stock ? 'Còn hàng' : 'Hết hàng'}</span></td>
                   <td className="px-4 py-3"><div className="flex justify-end gap-2"><button className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50" disabled={busy} onClick={() => setEditing(product)}><Pencil className="h-3.5 w-3.5" /> Sửa</button><button className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50" disabled={busy} onClick={() => remove(product)}><Trash2 className="h-3.5 w-3.5" /> Xóa</button></div></td>
                 </tr>

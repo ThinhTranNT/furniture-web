@@ -111,7 +111,11 @@ export default function ProductCard({ product }: ProductCardProps) {
 
         {/* Price & Action Footer */}
         <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
-          <ProductPrice price={product.price} originalPrice={product.original_price} />
+          <ProductPrice
+            price={product.price}
+            originalPrice={product.original_price}
+            priceOnRequest={product.price_on_request}
+          />
 
           <Link
             href={`/${locale}/product/${product.id}`}

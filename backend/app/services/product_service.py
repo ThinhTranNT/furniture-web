@@ -2,7 +2,7 @@ import math
 from typing import Tuple, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-from sqlalchemy import func, or_, desc, asc
+from sqlalchemy import and_, case, func, or_, desc, asc
 from sqlalchemy.orm import selectinload
 
 from app.models.product import Product
@@ -10,9 +10,153 @@ from app.models.category import Category
 from app.models.room import Room
 from app.models.product_room import ProductRoom
 from app.models.product_image import ProductImage
-from app.schemas.product import ProductQueryParams, ProductCreate, ProductUpdate
+from app.models.product_translation import ProductTranslation
+from app.schemas.product import (
+    LANGUAGE_FALLBACKS,
+    ProductQueryParams,
+    ProductCreate,
+    ProductTranslationInput,
+    ProductUpdate,
+)
 
 class ProductService:
+    @staticmethod
+    def _normalize_product_specs(specs):
+        if not isinstance(specs, dict):
+            return specs, {}
+        updated = dict(specs)
+        localized = {}
+        if "warranty" in updated:
+            localized["warranty"] = updated.pop("warranty")
+        elif "Bảo hành" in updated:
+            localized["warranty"] = updated.pop("Bảo hành")
+        if not isinstance(specs.get("variants"), list):
+            return updated, localized
+        variants = []
+        names = {}
+        assigned = set()
+        for position, raw_variant in enumerate(specs["variants"], start=1):
+            if not isinstance(raw_variant, dict):
+                continue
+            raw_code = raw_variant.get("code")
+            code = raw_code.strip() if isinstance(raw_code, str) else ""
+            if not code or code in assigned:
+                code = f"v{position}"
+                suffix = 2
+                while code in assigned:
+                    code = f"v{position}_{suffix}"
+                    suffix += 1
+            assigned.add(code)
+            name = raw_variant.get("variant_name")
+            if isinstance(name, str) and name.strip():
+                names[code] = name.strip()
+            variant = {"code": code}
+            for field in ("price", "original_price"):
+                if field in raw_variant:
+                    variant[field] = raw_variant[field]
+            variants.append(variant)
+        updated["variants"] = variants
+        if names:
+            localized["variant_names"] = names
+        return updated, localized
+
+    @staticmethod
+    def _with_localized_specs(content, localized, fallback_specs=None):
+        specs = dict(
+            (content.specs or {})
+            if "specs" in content.model_fields_set
+            else (fallback_specs or {})
+        )
+        for key, value in localized.items():
+            if key == "variant_names":
+                existing = specs.get(key)
+                specs[key] = {
+                    **value,
+                    **(existing if isinstance(existing, dict) else {}),
+                }
+            else:
+                specs.setdefault(key, value)
+        return content.model_copy(update={"specs": specs})
+
+    @staticmethod
+    def _legacy_translation(data) -> ProductTranslationInput:
+        return ProductTranslationInput(
+            name=data.name,
+            description=data.description,
+            material=data.material,
+            color=data.color,
+            dimensions_text=data.dimensions,
+            slug=data.slug,
+        )
+
+    @staticmethod
+    def _apply_translations(product, translations):
+        existing = {item.language_code: item for item in product.translations}
+        for language_code, content in translations.items():
+            values = content.model_dump(exclude_unset=True)
+            if not values:
+                continue
+            if "name" in values:
+                values["name"] = (values["name"] or "").strip() or None
+            if "slug" in values:
+                values["slug"] = (values["slug"] or "").strip() or None
+            if isinstance(values.get("specs"), dict) and "Bảo hành" in values["specs"]:
+                values["specs"] = dict(values["specs"])
+                values["specs"].setdefault("warranty", values["specs"]["Bảo hành"])
+                del values["specs"]["Bảo hành"]
+            translation = existing.get(language_code)
+            if language_code == "vi":
+                if values.get("name") is None and "name" in values:
+                    raise ValueError("Vietnamese translation name must not be blank")
+                if values.get("slug") is None and "slug" in values:
+                    raise ValueError("Vietnamese translation slug must not be blank")
+                if translation is None:
+                    values.setdefault("name", product.name.strip())
+                    values.setdefault("slug", product.slug.strip())
+            is_empty = not any(value not in (None, "", {}) for value in values.values())
+            is_full_clear = content.model_fields_set == set(ProductTranslationInput.model_fields)
+            if language_code != "vi" and translation and is_empty and is_full_clear:
+                product.translations.remove(translation)
+            elif translation is None and not is_empty:
+                translation = ProductTranslation(
+                    language_code=language_code,
+                    **values,
+                )
+                product.translations.append(translation)
+                existing[language_code] = translation
+            elif translation:
+                for key, value in values.items():
+                    setattr(translation, key, value)
+
+            legacy_fields = {
+                "name": "name", "description": "description", "material": "material",
+                "color": "color", "dimensions_text": "dimensions", "slug": "slug",
+            } if language_code == "vi" else {}
+            for source, target in legacy_fields.items():
+                if source in values:
+                    setattr(product, target, values[source])
+
+        vi = existing.get("vi")
+        if vi is None or not vi.name or not vi.name.strip() or not vi.slug or not vi.slug.strip():
+            raise ValueError("A valid Vietnamese translation is required")
+
+    @staticmethod
+    def _sync_legacy_translations(product, values):
+        localized_fields = {"name", "description", "material", "color", "dimensions", "slug"}
+        if not localized_fields.intersection(values):
+            return
+        current = next((item for item in product.translations if item.language_code == "vi"), None)
+        content = ProductTranslationInput(
+            name=values.get("name", current.name if current else product.name),
+            description=values.get("description", current.description if current else product.description),
+            material=values.get("material", current.material if current else product.material),
+            color=values.get("color", current.color if current else product.color),
+            dimensions_text=values.get("dimensions", current.dimensions_text if current else product.dimensions),
+            slug=values.get("slug", current.slug if current else product.slug),
+            specs=current.specs if current else None,
+        )
+        ProductService._apply_translations(product, {"vi": content})
+
     @staticmethod
     async def _relations(db, category_id, room_ids):
         if category_id is not None:
@@ -43,8 +187,14 @@ class ProductService:
     async def create_product(db: AsyncSession, data: ProductCreate):
         if await db.scalar(select(Product.id).where(Product.slug == data.slug)): raise ValueError("Slug already exists")
         rooms = await ProductService._relations(db, data.category_id, data.room_ids)
-        values = data.model_dump(exclude={"room_ids", "images"})
+        values = data.model_dump(exclude={"room_ids", "images", "translations"})
+        values["specs"], localized_specs = ProductService._normalize_product_specs(values.get("specs"))
         product = Product(**values, rooms=rooms, images=ProductService._images(data.images))
+        translations = dict(data.translations)
+        translations.setdefault("vi", ProductService._legacy_translation(data))
+        if localized_specs:
+            translations["vi"] = ProductService._with_localized_specs(translations["vi"], localized_specs)
+        ProductService._apply_translations(product, translations)
         db.add(product)
         try: await db.commit()
         except Exception: await db.rollback(); raise
@@ -54,14 +204,30 @@ class ProductService:
     async def update_product(db: AsyncSession, product_id: int, data: ProductUpdate):
         product = await ProductService.get_product_by_id(db, product_id)
         if not product: return None
-        values = data.model_dump(exclude_unset=True, exclude={"room_ids", "images"})
+        values = data.model_dump(exclude_unset=True, exclude={"room_ids", "images", "translations"})
+        localized_specs = {}
+        if "specs" in values:
+            values["specs"], localized_specs = ProductService._normalize_product_specs(values["specs"])
         if "slug" in values and values["slug"] != product.slug and await db.scalar(select(Product.id).where(Product.slug == values["slug"], Product.id != product_id)):
             raise ValueError("Slug already exists")
         if "category_id" in values or data.room_ids is not None:
             rooms = await ProductService._relations(db, values.get("category_id", product.category_id), data.room_ids)
             if data.room_ids is not None: product.rooms = rooms
         for key, value in values.items(): setattr(product, key, value)
+        if data.translations is not None:
+            ProductService._apply_translations(product, data.translations)
+        else:
+            ProductService._sync_legacy_translations(product, values)
+        if localized_specs:
+            current_vi = next(item for item in product.translations if item.language_code == "vi")
+            content = ProductTranslationInput()
+            ProductService._apply_translations(product, {
+                "vi": ProductService._with_localized_specs(content, localized_specs, current_vi.specs)
+            })
         if data.images is not None:
+            for image in product.images:
+                image.is_primary = False
+            await db.flush()
             product.images = ProductService._images(data.images)
         try: await db.commit()
         except Exception: await db.rollback(); raise
@@ -86,7 +252,8 @@ class ProductService:
             .options(
                 selectinload(Product.category),
                 selectinload(Product.rooms),
-                selectinload(Product.images)
+                selectinload(Product.images),
+                selectinload(Product.translations),
             )
         )
         count_stmt = select(func.count(func.distinct(Product.id)))
@@ -129,10 +296,19 @@ class ProductService:
         # Filtering by search (name or description)
         if params.search:
             search_pattern = f"%{params.search.strip()}%"
-            search_filter = or_(
-                Product.name.ilike(search_pattern),
-                Product.description.ilike(search_pattern)
+            search_languages = (
+                LANGUAGE_FALLBACKS
+                if params.search_all_languages
+                else LANGUAGE_FALLBACKS[params.locale]
             )
+            search_conditions = [
+                ProductTranslation.language_code.in_(search_languages),
+                or_(
+                    ProductTranslation.name.ilike(search_pattern),
+                    ProductTranslation.description.ilike(search_pattern),
+                ),
+            ]
+            search_filter = Product.translations.any(and_(*search_conditions))
             stmt = stmt.where(search_filter)
             count_stmt = count_stmt.where(search_filter)
 
@@ -166,7 +342,26 @@ class ProductService:
         elif params.sort == "price_desc":
             stmt = stmt.order_by(desc(Product.price))
         elif params.sort == "name":
-            stmt = stmt.order_by(asc(Product.name))
+            fallback_order = case(
+                {
+                    code: position
+                    for position, code in enumerate(LANGUAGE_FALLBACKS[params.locale])
+                },
+                value=ProductTranslation.language_code,
+            )
+            localized_name = (
+                select(ProductTranslation.name)
+                .where(
+                    ProductTranslation.product_id == Product.id,
+                    ProductTranslation.language_code.in_(LANGUAGE_FALLBACKS[params.locale]),
+                    ProductTranslation.name.is_not(None),
+                    func.trim(ProductTranslation.name) != "",
+                )
+                .order_by(fallback_order)
+                .limit(1)
+                .scalar_subquery()
+            )
+            stmt = stmt.order_by(asc(localized_name))
         else:
             # Default sorting: newest products first
             stmt = stmt.order_by(desc(Product.created_at), desc(Product.id))
@@ -187,7 +382,8 @@ class ProductService:
             .options(
                 selectinload(Product.category),
                 selectinload(Product.rooms),
-                selectinload(Product.images)
+                selectinload(Product.images),
+                selectinload(Product.translations),
             )
             .where(Product.id == product_id)
         )

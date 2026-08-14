@@ -127,19 +127,20 @@
     "add_favorite": "Thêm vào sản phẩm yêu thích",
     "remove_favorite": "Bỏ khỏi sản phẩm yêu thích",
     "back_to_list": "Quay lại danh sách sản phẩm",
+    "fallback_notice": "Sản phẩm đang hiển thị bằng ngôn ngữ khác vì bản dịch đã chọn chưa có sẵn.",
     "suitable_rooms": "Không gian phù hợp",
     "specifications": "Thông số kỹ thuật",
     "dimensions": "Kích thước",
     "material": "Chất liệu",
     "color": "Màu sắc",
+    "warranty": "Bảo hành",
     "variants": "Tùy chọn và giá",
     "current_variant": "Giá đang hiển thị",
     "call_now": "Nhắn WhatsApp",
     "chat_telegram": "Nhắn Telegram",
     "request_consultation": "Nhận tư vấn sản phẩm này",
     "related_products": "Sản phẩm liên quan",
-    "found_count": "Tìm thấy {count} sản phẩm",
-    "vn_data_disclaimer": "Thông tin chi tiết sản phẩm hiện tại chỉ có phiên bản tiếng Việt."
+    "found_count": "Tìm thấy {count} sản phẩm"
   },
   "favorites": {
     "badge": "Đã lưu",

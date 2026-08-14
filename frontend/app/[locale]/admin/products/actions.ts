@@ -1,8 +1,30 @@
 'use server';
 
+import { ProductListResponse, ProductQueryParams } from '@/types/product';
+
 const base = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://backend:8000';
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+export type LoadResult = { ok: true; data: ProductListResponse } | { ok: false; error: string };
+
+export async function loadProducts(params: ProductQueryParams = {}): Promise<LoadResult> {
+  const key = process.env.ADMIN_API_KEY;
+  if (!key) return { ok: false, error: 'ADMIN_API_KEY chưa được cấu hình.' };
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(name, String(value));
+  }
+  try {
+    const response = await fetch(`${base}/api/products/admin?${query}`, {
+      headers: { 'X-Admin-Key': key },
+      cache: 'no-store',
+    });
+    if (response.ok) return { ok: true, data: await response.json() };
+    return { ok: false, error: `Không thể tải sản phẩm (${response.status}).` };
+  } catch {
+    return { ok: false, error: 'Không thể kết nối tới backend.' };
+  }
+}
 
 async function write(path: string, method: string, body?: unknown): Promise<ActionResult> {
   const key = process.env.ADMIN_API_KEY;

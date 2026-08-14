@@ -2,13 +2,13 @@ import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
 
 const intl = createMiddleware({
-  locales: ['vi', 'en'],
+  locales: ['vi', 'en', 'km'],
   defaultLocale: 'vi',
   localePrefix: 'always'
 });
 
 export default function middleware(request: NextRequest) {
-  if (/^\/(vi|en)\/admin(?:\/|$)/.test(request.nextUrl.pathname)) {
+  if (/^\/(vi|en|km)\/admin(?:\/|$)/.test(request.nextUrl.pathname)) {
     const auth = request.headers.get('authorization');
     const username = process.env.ADMIN_USERNAME;
     const password = process.env.ADMIN_PASSWORD;

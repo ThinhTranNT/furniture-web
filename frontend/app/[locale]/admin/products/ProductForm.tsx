@@ -3,7 +3,13 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { SUB_CATEGORIES } from '@/lib/constants';
-import { Category, Product, Room } from '@/types/product';
+import { Category, LanguageCode, Product, ProductTranslation, Room } from '@/types/product';
+
+const LANGUAGES: { code: LanguageCode; label: string }[] = [
+  { code: 'vi', label: 'Tiếng Việt' },
+  { code: 'en', label: 'English' },
+  { code: 'km', label: 'ភាសាខ្មែរ' },
+];
 
 export default function ProductForm({
   product,
@@ -31,30 +37,55 @@ export default function ProductForm({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const specs = { ...(product?.specs || {}) };
-    const sku = String(form.get('sku') || '').trim();
-    if (sku) specs.sku = sku;
-    else delete specs.sku;
+    delete specs['Bảo hành'];
+    delete specs.warranty;
+
+    const translations = Object.fromEntries(LANGUAGES.map(({ code }) => {
+      const existing = product?.translations?.[code];
+      const warranty = String(form.get(`warranty_${code}`) || '').trim();
+      const translationSpecs = { ...(existing?.specs || {}) };
+      delete translationSpecs['Bảo hành'];
+      if (warranty) translationSpecs.warranty = warranty;
+      else delete translationSpecs.warranty;
+      return [code, {
+        name: form.get(`name_${code}`) || null,
+        description: form.get(`description_${code}`) || null,
+        short_description: form.get(`short_description_${code}`) || null,
+        dimensions_text: form.get(`dimensions_${code}`) || null,
+        material: form.get(`material_${code}`) || null,
+        color: form.get(`color_${code}`) || null,
+        slug: form.get(`slug_${code}`) || null,
+        seo_title: form.get(`seo_title_${code}`) || null,
+        seo_description: form.get(`seo_description_${code}`) || null,
+        specs: Object.keys(translationSpecs).length ? translationSpecs : null,
+      }];
+    }));
+
+    const vi = translations.vi as ProductTranslation;
 
     onSave({
-      name: form.get('name'),
-      slug: form.get('slug'),
-      description: form.get('description') || null,
+      name: vi.name,
+      sku: form.get('sku') || null,
+      slug: vi.slug,
+      description: vi.description,
       price: Number(form.get('price')),
       original_price: form.get('original_price') ? Number(form.get('original_price')) : null,
       category_id: form.get('category_id') ? Number(form.get('category_id')) : null,
       sub_category: form.get('sub_category') || null,
       room_ids: roomIds,
-      dimensions: form.get('dimensions') || null,
-      material: form.get('material') || null,
-      color: form.get('color') || null,
+      dimensions: vi.dimensions_text,
+      material: vi.material,
+      color: vi.color,
       rating: Number(form.get('rating')),
       specs,
+      translations,
       images: imageUrls.split('\n').map((url) => url.trim()).filter(Boolean).map((image_url, index) => ({
         image_url,
         is_primary: index === 0,
         display_order: index,
       })),
       in_stock: form.has('in_stock'),
+      price_on_request: form.has('price_on_request'),
       is_new: form.has('is_new'),
       is_featured: form.has('is_featured'),
       is_best_seller: form.has('is_best_seller'),
@@ -76,15 +107,12 @@ export default function ProductForm({
         <div className="grid gap-6 p-6 lg:grid-cols-2">
           <section className="grid content-start gap-4 rounded-2xl border bg-white p-5">
             <h3 className="font-semibold">Thông tin chính</h3>
-            <label className="grid gap-1.5 text-sm font-medium">Tên sản phẩm<input name="name" required maxLength={255} className={inputClass} defaultValue={product?.name} /></label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">SKU<input name="sku" maxLength={100} className={inputClass} defaultValue={String(product?.specs?.sku || '')} /></label>
-              <label className="grid gap-1.5 text-sm font-medium">Slug<input name="slug" required maxLength={255} className={inputClass} defaultValue={product?.slug} /></label>
+              <label className="grid gap-1.5 text-sm font-medium">SKU<input name="sku" maxLength={100} className={inputClass} defaultValue={product?.sku || ''} /></label>
             </div>
-            <label className="grid gap-1.5 text-sm font-medium">Mô tả<textarea name="description" className={`${inputClass} min-h-44 resize-y`} defaultValue={product?.description || ''} /></label>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
-              <label className="grid gap-1.5 text-sm font-medium">Giá trước giảm<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /><span className="text-xs font-normal text-neutral-400">Chỉ nhập khi sản phẩm đang giảm giá</span></label>
+              <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế (USD)<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
+              <label className="grid gap-1.5 text-sm font-medium">Giá trước giảm (USD)<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /><span className="text-xs font-normal text-neutral-400">Chỉ nhập khi sản phẩm đang giảm giá</span></label>
             </div>
           </section>
 
@@ -94,23 +122,44 @@ export default function ProductForm({
               <label className="grid gap-1.5 text-sm font-medium">Danh mục<select name="category_id" className={inputClass} value={categoryId} onChange={(event) => { const id = event.target.value; const slug = categories.find((item) => String(item.id) === id)?.slug; setCategoryId(id); if (!SUB_CATEGORIES.some((item) => item.slug === subCategory && item.category === slug)) setSubCategory(''); }}><option value="">Không danh mục</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label className="grid gap-1.5 text-sm font-medium">Danh mục con<select name="sub_category" className={inputClass} value={subCategory} onChange={(event) => setSubCategory(event.target.value)} disabled={!subCategories.length}><option value="">{subCategories.length ? 'Chọn danh mục con' : 'Không có danh mục con'}</option>{subCategories.map((item) => <option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label>
             </div>
-            <label className="grid gap-1.5 text-sm font-medium">Kích thước<input name="dimensions" maxLength={100} className={inputClass} defaultValue={product?.dimensions || ''} /></label>
-            <label className="grid gap-1.5 text-sm font-medium">Chất liệu<textarea name="material" className={`${inputClass} min-h-24 resize-y`} defaultValue={product?.material || ''} /></label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1.5 text-sm font-medium">Màu sắc<input name="color" maxLength={50} className={inputClass} defaultValue={product?.color || ''} /></label>
-              <label className="grid gap-1.5 text-sm font-medium">Đánh giá<input name="rating" type="number" min="0" max="5" step="0.1" className={inputClass} defaultValue={product?.rating ?? 5} /></label>
-            </div>
+            <label className="grid gap-1.5 text-sm font-medium">Đánh giá<input name="rating" type="number" min="0" max="5" step="0.1" className={inputClass} defaultValue={product?.rating ?? 5} /></label>
             <fieldset className="grid grid-cols-2 gap-2 rounded-xl border p-3">
               <legend className="px-1 text-sm font-medium">Phòng phù hợp</legend>
               {rooms.map((room) => <label className="flex items-center gap-2 text-sm" key={room.id}><input type="checkbox" checked={roomIds.includes(room.id)} onChange={(event) => setRoomIds(event.target.checked ? [...roomIds, room.id] : roomIds.filter((id) => id !== room.id))} /> {room.name}</label>)}
             </fieldset>
           </section>
 
+          {LANGUAGES.map(({ code, label }) => {
+            const translation = product?.translations?.[code];
+            return (
+              <section key={code} className="grid gap-4 rounded-2xl border bg-white p-5 lg:col-span-2">
+                <h3 className="font-semibold">{label} ({code.toUpperCase()})</h3>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-1.5 text-sm font-medium">Tên sản phẩm<input name={`name_${code}`} required={code === 'vi'} maxLength={255} className={inputClass} defaultValue={translation?.name || (code === 'vi' ? product?.name : '')} /></label>
+                  <label className="grid gap-1.5 text-sm font-medium">Slug<input name={`slug_${code}`} required={code === 'vi'} maxLength={255} className={inputClass} defaultValue={translation?.slug || (code === 'vi' ? product?.slug : '')} /></label>
+                </div>
+                <label className="grid gap-1.5 text-sm font-medium">Mô tả ngắn<textarea name={`short_description_${code}`} className={`${inputClass} min-h-20 resize-y`} defaultValue={translation?.short_description || ''} /></label>
+                <label className="grid gap-1.5 text-sm font-medium">Mô tả<textarea name={`description_${code}`} className={`${inputClass} min-h-36 resize-y`} defaultValue={translation?.description || (code === 'vi' ? product?.description || '' : '')} /></label>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <label className="grid gap-1.5 text-sm font-medium">Kích thước<input name={`dimensions_${code}`} maxLength={255} className={inputClass} defaultValue={translation?.dimensions_text || (code === 'vi' ? product?.dimensions || '' : '')} /></label>
+                  <label className="grid gap-1.5 text-sm font-medium">Màu sắc<input name={`color_${code}`} maxLength={100} className={inputClass} defaultValue={translation?.color || (code === 'vi' ? product?.color || '' : '')} /></label>
+                  <label className="grid gap-1.5 text-sm font-medium">Bảo hành<input name={`warranty_${code}`} maxLength={100} className={inputClass} defaultValue={String(translation?.specs?.warranty || '')} /></label>
+                </div>
+                <label className="grid gap-1.5 text-sm font-medium">Chất liệu<textarea name={`material_${code}`} className={`${inputClass} min-h-24 resize-y`} defaultValue={translation?.material || (code === 'vi' ? product?.material || '' : '')} /></label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-1.5 text-sm font-medium">SEO title<input name={`seo_title_${code}`} maxLength={255} className={inputClass} defaultValue={translation?.seo_title || ''} /></label>
+                  <label className="grid gap-1.5 text-sm font-medium">SEO description<textarea name={`seo_description_${code}`} className={`${inputClass} min-h-20 resize-y`} defaultValue={translation?.seo_description || ''} /></label>
+                </div>
+              </section>
+            );
+          })}
+
           <section className="grid gap-4 rounded-2xl border bg-white p-5 lg:col-span-2">
             <h3 className="font-semibold">Hình ảnh và trạng thái</h3>
             <label className="grid gap-1.5 text-sm font-medium">URL ảnh<textarea className={`${inputClass} min-h-28 resize-y font-mono text-xs`} value={imageUrls} onChange={(event) => setImageUrls(event.target.value)} placeholder="Mỗi dòng một ảnh; dòng đầu là ảnh đại diện" /></label>
             <div className="flex flex-wrap gap-5 text-sm">
               <label className="flex items-center gap-2"><input name="in_stock" type="checkbox" defaultChecked={product?.in_stock ?? true} /> Còn hàng</label>
+              <label className="flex items-center gap-2"><input name="price_on_request" type="checkbox" defaultChecked={product?.price_on_request} /> Liên hệ để báo giá</label>
               <label className="flex items-center gap-2"><input name="is_new" type="checkbox" defaultChecked={product?.is_new} /> Mới</label>
               <label className="flex items-center gap-2"><input name="is_featured" type="checkbox" defaultChecked={product?.is_featured} /> Nổi bật</label>
               <label className="flex items-center gap-2"><input name="is_best_seller" type="checkbox" defaultChecked={product?.is_best_seller} /> Bán chạy</label>

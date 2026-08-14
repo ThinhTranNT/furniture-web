@@ -7,6 +7,7 @@ import { getProducts } from "@/lib/api";
 export const revalidate = 0;
 
 interface ProductsPageProps {
+  params: { locale: string };
   searchParams: {
     page?: string;
     limit?: string;
@@ -22,7 +23,7 @@ interface ProductsPageProps {
   };
 }
 
-export default async function ProductsPage({ searchParams }: ProductsPageProps) {
+export default async function ProductsPage({ params: { locale }, searchParams }: ProductsPageProps) {
   const initialParams: ProductQueryParams = {
     page: searchParams.page ? Number(searchParams.page) : 1,
     limit: searchParams.limit ? Number(searchParams.limit) : 12,
@@ -35,6 +36,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     new_arrival: searchParams.new_arrival === "true" ? true : undefined,
     best_seller: searchParams.best_seller === "true" ? true : undefined,
     in_stock: searchParams.in_stock === "true" ? true : undefined,
+    locale: locale === "en" || locale === "km" ? locale : "vi",
   };
 
   let initialData = null;

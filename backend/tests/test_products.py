@@ -2,13 +2,14 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient
-from sqlalchemy import delete
+from sqlalchemy import delete, select, update
 
 from app.models.category import Category
 from app.models.room import Room
 from app.models.product import Product
 from app.models.product_room import ProductRoom
 from app.models.product_image import ProductImage
+from app.models.product_translation import ProductTranslation
 from app.core.config import settings
 
 @pytest_asyncio.fixture(autouse=True)
@@ -16,6 +17,7 @@ async def seed_test_data(db_session):
     """Seed fresh sample data for each test run."""
     await db_session.execute(delete(ProductRoom))
     await db_session.execute(delete(ProductImage))
+    await db_session.execute(delete(ProductTranslation))
     await db_session.execute(delete(Product))
     await db_session.execute(delete(Category))
     await db_session.execute(delete(Room))
@@ -41,13 +43,34 @@ async def seed_test_data(db_session):
         category_id=cat_sofa.id,
         sub_category=None,
         description="Sofa da cao cấp",
-        specs={"dimensions": "200x90x80"},
+        specs={
+            "dimensions": "200x90x80",
+            "variants": [{"code": "v1", "price": 20000000, "original_price": 22000000}],
+        },
         is_new=True,
         is_featured=True,
         is_best_seller=True,
         in_stock=True
     )
     p1.rooms = [room_lr]
+    p1.translations = [
+        ProductTranslation(
+            language_code="vi",
+            name="Sofa Da Premium Milano",
+            description="Sofa da cao cấp",
+            slug="sofa-da-premium-milano",
+            specs={"warranty": "5 năm", "variant_names": {"v1": "Cỡ lớn"}},
+        ),
+        ProductTranslation(
+            language_code="en",
+            name="Premium Milano Leather Sofa",
+            description="Premium leather sofa",
+            slug="premium-milano-leather-sofa",
+            seo_title="Premium sofa",
+            seo_description="Premium English description",
+            specs={"warranty": "5 years", "variant_names": {"v1": "Large"}},
+        ),
+    ]
     p1.images = [ProductImage(image_url="https://images.unsplash.com/photo-1555041469-a586c61ea9bc", is_primary=True)]
 
     p2 = Product(
@@ -63,6 +86,7 @@ async def seed_test_data(db_session):
         in_stock=True
     )
     p2.rooms = [room_dr]
+    p2.translations = [ProductTranslation(language_code="vi", name="Bàn Ăn Gỗ Sồi Oak", description="Bàn ăn gỗ sồi", slug="ban-an-go-soi-oak")]
     p2.images = [ProductImage(image_url="https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf", is_primary=True)]
 
     p3 = Product(
@@ -78,6 +102,7 @@ async def seed_test_data(db_session):
         in_stock=True
     )
     p3.rooms = [room_lr, room_br, room_off]
+    p3.translations = [ProductTranslation(language_code="vi", name="Đèn Cây Nordic", description="Đèn cây sang trọng", slug="den-cay-nordic")]
     p3.images = [ProductImage(image_url="https://images.unsplash.com/photo-1507473885765-e6ed057f782c", is_primary=True)]
 
     db_session.add_all([p1, p2, p3])
@@ -98,6 +123,28 @@ async def test_get_products_list(client: AsyncClient):
     assert data["total_items"] == 3
     assert data["page"] == 1
     assert data["limit"] == 12
+    assert "translations" not in data["items"][0]
+
+@pytest.mark.asyncio
+async def test_admin_products_include_all_translations(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    response = await client.get("/api/products/admin", headers={"X-Admin-Key": "test-key"})
+    assert response.status_code == 200
+    translations = next(item["translations"] for item in response.json()["items"] if "en" in item["translations"])
+    assert translations["vi"]["name"] == "Sofa Da Premium Milano"
+    assert translations["en"]["name"] == "Premium Milano Leather Sofa"
+
+
+@pytest.mark.asyncio
+async def test_admin_searches_all_translations(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    response = await client.get(
+        "/api/products/admin?search=leather",
+        headers={"X-Admin-Key": "test-key"},
+    )
+    assert response.status_code == 200
+    assert response.json()["total_items"] == 1
+    assert response.json()["items"][0]["translations"]["en"]["name"] == "Premium Milano Leather Sofa"
 
 @pytest.mark.asyncio
 async def test_pagination(client: AsyncClient):
@@ -131,6 +178,27 @@ async def test_search_by_name(client: AsyncClient):
     assert "Milano" in data["items"][0]["name"]
 
 @pytest.mark.asyncio
+async def test_english_product_content_and_search(client: AsyncClient):
+    response = await client.get("/api/products?lang=en&search=leather")
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 1
+    assert items[0]["name"] == "Premium Milano Leather Sofa"
+    assert items[0]["description"] == "Premium leather sofa"
+    assert items[0]["specs"]["warranty"] == "5 years"
+    assert items[0]["specs"]["variants"][0]["name"] == "Large"
+
+@pytest.mark.asyncio
+async def test_khmer_falls_back_to_english_then_vietnamese(client: AsyncClient):
+    response = await client.get("/api/products?lang=km&search=leather")
+    assert response.status_code == 200
+    item = response.json()["items"][0]
+    assert item["requested_language"] == "km"
+    assert item["language_code"] == "en"
+    assert item["is_fallback"] is True
+    assert item["name"] == "Premium Milano Leather Sofa"
+
+@pytest.mark.asyncio
 async def test_sort_price_asc(client: AsyncClient):
     response = await client.get("/api/products?sort=price_asc")
     assert response.status_code == 200
@@ -145,6 +213,40 @@ async def test_sort_price_desc(client: AsyncClient):
     data = response.json()
     prices = [float(item["price"]) for item in data["items"]]
     assert prices == sorted(prices, reverse=True)
+
+
+@pytest.mark.asyncio
+async def test_sort_name_ignores_empty_preferred_translation(client: AsyncClient, db_session):
+    products = dict((await db_session.execute(select(Product.name, Product.id))).all())
+    await db_session.execute(
+        update(ProductTranslation)
+        .where(ProductTranslation.product_id == products["Sofa Da Premium Milano"], ProductTranslation.language_code == "en")
+        .values(name="Zulu")
+    )
+    await db_session.execute(
+        update(ProductTranslation)
+        .where(ProductTranslation.product_id == products["Bàn Ăn Gỗ Sồi Oak"], ProductTranslation.language_code == "vi")
+        .values(name="Alpha")
+    )
+    db_session.add_all([
+        ProductTranslation(
+            product_id=products["Bàn Ăn Gỗ Sồi Oak"],
+            language_code="en",
+            name=None,
+            description="English details without a name",
+        ),
+        ProductTranslation(
+            product_id=products["Đèn Cây Nordic"],
+            language_code="en",
+            name="Mike",
+        ),
+    ])
+    await db_session.commit()
+    db_session.expire_all()
+
+    response = await client.get("/api/products?lang=en&sort=name")
+
+    assert [item["name"] for item in response.json()["items"]] == ["Alpha", "Mike", "Zulu"]
 
 @pytest.mark.asyncio
 async def test_filter_featured(client: AsyncClient):
@@ -181,6 +283,7 @@ async def test_get_product_detail_not_found(client: AsyncClient):
     assert response.status_code == 404
     assert "not found" in response.json()["detail"].lower()
 
+
 @pytest.mark.asyncio
 async def test_get_categories(client: AsyncClient):
     response = await client.get("/api/categories")
@@ -212,6 +315,251 @@ async def test_product_crud(client: AsyncClient, monkeypatch):
     assert updated.status_code == 200 and updated.json()["name"] == "Sofa sửa"
     assert (await client.delete(f"/api/products/{product_id}", headers=headers)).status_code == 204
     assert (await client.get(f"/api/products/{product_id}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_product_create_adds_missing_vietnamese_translation(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    response = await client.post(
+        "/api/products",
+        json={
+            "name": "Legacy Vietnamese Name",
+            "slug": "legacy-vietnamese-name",
+            "price": 100,
+            "translations": {"en": {"name": "English Name", "slug": "english-name"}},
+        },
+        headers={"X-Admin-Key": "test-key"},
+    )
+    assert response.status_code == 201
+    assert response.json()["translations"]["vi"]["name"] == "Legacy Vietnamese Name"
+
+    search = await client.get("/api/products?lang=vi&search=Legacy%20Vietnamese")
+    assert search.json()["total_items"] == 1
+
+
+@pytest.mark.asyncio
+async def test_product_create_stores_english_and_khmer_translations(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    response = await client.post(
+        "/api/products",
+        json={
+            "name": "Tên tiếng Việt",
+            "slug": "ten-tieng-viet",
+            "price": 100,
+            "specs": {"variants": [{"variant_name": "Bản lớn", "price": 100}]},
+            "translations": {
+                "en": {
+                    "name": "English name",
+                    "slug": "english-name",
+                    "specs": {"variant_names": {"v1": "Large"}},
+                },
+                "km": {
+                    "name": "ឈ្មោះខ្មែរ",
+                    "slug": "khmer-name",
+                    "specs": {"variant_names": {"v1": "ធំ"}},
+                },
+            },
+        },
+        headers={"X-Admin-Key": "test-key"},
+    )
+    assert response.status_code == 201
+    product_id = response.json()["id"]
+    english = (await client.get(f"/api/products/{product_id}?lang=en")).json()
+    khmer = (await client.get(f"/api/products/{product_id}?lang=km")).json()
+    assert english["name"] == "English name"
+    assert english["specs"]["variants"][0]["name"] == "Large"
+    assert khmer["name"] == "ឈ្មោះខ្មែរ"
+    assert khmer["specs"]["variants"][0]["name"] == "ធំ"
+    assert "variant_name" not in response.json()["specs"]["variants"][0]
+    assert (await client.get("/api/products?lang=km&search=ឈ្មោះខ្មែរ")).json()["total_items"] == 1
+
+
+@pytest.mark.asyncio
+async def test_duplicate_sku_and_localized_slug_return_conflict(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    created = await client.post(
+        "/api/products",
+        json={
+            "name": "Unique product",
+            "slug": "unique-product",
+            "sku": "DUPLICATE-SKU",
+            "price": 100,
+            "translations": {"en": {"name": "Unique product EN", "slug": "shared-en-slug"}},
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+
+    duplicate_sku = await client.post(
+        "/api/products",
+        json={"name": "Other product", "slug": "other-product", "sku": "DUPLICATE-SKU", "price": 100},
+        headers=headers,
+    )
+    assert duplicate_sku.status_code == 409
+
+    duplicate_slug = await client.post(
+        "/api/products",
+        json={
+            "name": "Third product",
+            "slug": "third-product",
+            "sku": "UNIQUE-SKU",
+            "price": 100,
+            "translations": {"en": {"name": "Third product EN", "slug": "shared-en-slug"}},
+        },
+        headers=headers,
+    )
+    assert duplicate_slug.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_replacing_primary_image_respects_unique_index(client: AsyncClient, monkeypatch, db_session):
+    assert "uq_product_images_primary" in {index.name for index in ProductImage.__table__.indexes}
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+
+    response = await client.patch(
+        f"/api/products/{product_id}",
+        json={
+            "images": [
+                {"image_url": "https://example.com/new-primary.jpg", "is_primary": True},
+                {"image_url": "https://example.com/new-secondary.jpg"},
+            ]
+        },
+        headers={"X-Admin-Key": "test-key"},
+    )
+
+    assert response.status_code == 200
+    assert [image["image_url"] for image in response.json()["images"]] == [
+        "https://example.com/new-primary.jpg",
+        "https://example.com/new-secondary.jpg",
+    ]
+    assert sum(image["is_primary"] for image in response.json()["images"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_partial_translation_patch_preserves_unsent_fields(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+
+    response = await client.patch(
+        f"/api/products/{product_id}",
+        json={"translations": {"en": {"name": "Renamed English Sofa"}}},
+        headers={"X-Admin-Key": "test-key"},
+    )
+
+    assert response.status_code == 200
+    english = response.json()["translations"]["en"]
+    assert english["name"] == "Renamed English Sofa"
+    assert english["description"] == "Premium leather sofa"
+    assert english["slug"] == "premium-milano-leather-sofa"
+    assert english["seo_title"] == "Premium sofa"
+    assert english["seo_description"] == "Premium English description"
+    assert english["specs"] == {"warranty": "5 years", "variant_names": {"v1": "Large"}}
+
+    cleared = await client.patch(
+        f"/api/products/{product_id}",
+        json={"translations": {"en": {"seo_title": None}}},
+        headers={"X-Admin-Key": "test-key"},
+    )
+    english = cleared.json()["translations"]["en"]
+    assert english["seo_title"] is None
+    assert english["description"] == "Premium leather sofa"
+    assert english["specs"] == {"warranty": "5 years", "variant_names": {"v1": "Large"}}
+
+
+@pytest.mark.asyncio
+async def test_update_rejects_full_null_vietnamese_translation(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+    fields = [
+        "name", "description", "short_description", "material", "color",
+        "dimensions_text", "slug", "seo_title", "seo_description", "specs",
+    ]
+    response = await client.patch(
+        f"/api/products/{product_id}",
+        json={"translations": {"vi": {field: None for field in fields}}},
+        headers={"X-Admin-Key": "test-key"},
+    )
+    assert response.status_code == 422
+    current = (await client.get(f"/api/products/{product_id}")).json()
+    assert current["name"] == "Sofa Da Premium Milano"
+    assert current["slug"] == "sofa-da-premium-milano"
+
+
+@pytest.mark.asyncio
+async def test_update_can_clear_optional_vietnamese_fields(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+    response = await client.patch(
+        f"/api/products/{product_id}",
+        json={"translations": {"vi": {"description": None, "material": None, "color": None}}},
+        headers={"X-Admin-Key": "test-key"},
+    )
+    assert response.status_code == 200
+    assert response.json()["translations"]["vi"]["name"] == "Sofa Da Premium Milano"
+    public = (await client.get(f"/api/products/{product_id}")).json()
+    assert public["description"] is None
+    assert public["material"] is None
+    assert public["color"] is None
+
+
+@pytest.mark.asyncio
+async def test_admin_can_remove_translated_warranty(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+    admin_items = (await client.get("/api/products/admin", headers=headers)).json()["items"]
+    admin = next(item for item in admin_items if item["id"] == product_id)
+    assert "Bảo hành" not in admin["specs"]
+    assert admin["translations"]["vi"]["specs"]["warranty"] == "5 năm"
+    vi_specs = dict(admin["translations"]["vi"]["specs"])
+    del vi_specs["warranty"]
+
+    response = await client.patch(
+        f"/api/products/{product_id}",
+        json={"specs": admin["specs"], "translations": {"vi": {"specs": vi_specs}}},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    public_specs = (await client.get(f"/api/products/{product_id}")).json()["specs"]
+    assert "warranty" not in public_specs
+    assert public_specs["variants"][0]["name"] == "Cỡ lớn"
+
+
+@pytest.mark.asyncio
+async def test_variant_names_resolve_with_locale_fallback(client: AsyncClient, db_session):
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+    vi = (await client.get(f"/api/products/{product_id}?lang=vi")).json()
+    en = (await client.get(f"/api/products/{product_id}?lang=en")).json()
+    km = (await client.get(f"/api/products/{product_id}?lang=km")).json()
+    assert vi["specs"]["variants"][0]["name"] == "Cỡ lớn"
+    assert en["specs"]["variants"][0]["name"] == "Large"
+    assert km["specs"]["variants"][0]["name"] == "Large"
+
+
+@pytest.mark.asyncio
+async def test_public_api_redacts_price_on_request(client: AsyncClient, monkeypatch, db_session):
+    product = await db_session.scalar(select(Product).where(Product.name == "Sofa Da Premium Milano"))
+    product.price_on_request = True
+    product.original_price = Decimal("25000000")
+    product.specs = {"variants": [{"code": "v1", "price": 22000000, "original_price": 26000000}]}
+    await db_session.commit()
+
+    public = (await client.get(f"/api/products/{product.id}")).json()
+    assert float(public["price"]) == 0
+    assert public["original_price"] is None
+    assert public["specs"]["variants"] == [{"code": "v1", "name": "Cỡ lớn"}]
+
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    admin_items = (
+        await client.get("/api/products/admin", headers={"X-Admin-Key": "test-key"})
+    ).json()["items"]
+    admin = next(item for item in admin_items if item["id"] == product.id)
+    assert float(admin["price"]) == 20000000
+    assert float(admin["original_price"]) == 25000000
+    assert admin["specs"]["variants"][0]["price"] == 22000000
 
 @pytest.mark.asyncio
 async def test_product_write_validation_is_atomic(client: AsyncClient, monkeypatch):

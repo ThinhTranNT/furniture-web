@@ -12,7 +12,7 @@ import ProductSkeleton from "@/components/ProductSkeleton";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
 import { CATEGORIES } from "@/lib/constants";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 interface ProductsClientProps {
   initialData?: ProductListResponse | null;
@@ -26,6 +26,7 @@ export default function ProductsClient({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const locale = useLocale();
 
   const tProduct = useTranslations("product");
   const tFilters = useTranslations("filters");
@@ -83,6 +84,7 @@ export default function ProductsClient({
         new_arrival: searchParams.get("new_arrival") === "true" ? true : undefined,
         best_seller: searchParams.get("best_seller") === "true" ? true : undefined,
         in_stock: searchParams.get("in_stock") === "true" ? true : undefined,
+        locale: locale === "en" || locale === "km" ? locale : "vi",
       };
 
       try {
@@ -106,7 +108,7 @@ export default function ProductsClient({
     return () => {
       isMounted = false;
     };
-  }, [searchParams]);
+  }, [locale, searchParams]);
 
   // Tab change handler
   const handleTabChange = (tab: TabType) => {
