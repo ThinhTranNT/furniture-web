@@ -32,7 +32,6 @@ export interface ProductTranslation {
   material?: string | null;
   color?: string | null;
   dimensions_text?: string | null;
-  slug?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
   specs?: Record<string, any> | null;

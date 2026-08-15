@@ -21,7 +21,7 @@ def service_error(exc):
     if isinstance(exc, IntegrityError):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="SKU or localized slug already exists",
+            detail="SKU or slug already exists",
         ) from exc
     detail = str(exc)
     raise HTTPException(status_code=status.HTTP_409_CONFLICT if "Slug" in detail else status.HTTP_400_BAD_REQUEST, detail=detail)

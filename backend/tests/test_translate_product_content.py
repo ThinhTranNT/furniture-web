@@ -1,7 +1,7 @@
 from urllib.error import HTTPError
 
 import scripts.translate_product_content as translator
-from scripts.translate_product_content import SEPARATOR, make_batches, slugify
+from scripts.translate_product_content import SEPARATOR, make_batches
 
 
 def test_make_batches_preserves_values_and_limit():
@@ -10,12 +10,6 @@ def test_make_batches_preserves_values_and_limit():
 
     assert [value for batch in batches for value in batch] == values
     assert batches == [["abc", "defgh"], ["ijk"]]
-
-
-def test_slugify_is_localized_and_product_unique():
-    assert slugify("Premium Living Room Sofa", 123, "en") == "premium-living-room-sofa-123"
-    assert slugify("សាឡុងបន្ទប់ទទួលភ្ញៀវ", 123, "km") == "product-123"
-    assert slugify("!!!", 7, "en") == "product-7"
 
 
 def test_translate_batch_falls_back_to_mozhi_on_rate_limit(monkeypatch):

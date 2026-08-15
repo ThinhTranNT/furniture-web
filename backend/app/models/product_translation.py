@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any, Dict
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
@@ -17,11 +17,9 @@ class ProductTranslation(Base):
     __table_args__ = (
         CheckConstraint("language_code IN ('vi', 'en', 'km')", name="ck_product_translations_language"),
         CheckConstraint(
-            "language_code <> 'vi' OR "
-            "(name IS NOT NULL AND TRIM(name) <> '' AND slug IS NOT NULL AND TRIM(slug) <> '')",
+            "language_code <> 'vi' OR (name IS NOT NULL AND TRIM(name) <> '')",
             name="ck_product_translations_vi_required",
         ),
-        UniqueConstraint("language_code", "slug", name="uq_product_translations_language_slug"),
     )
 
     product_id: Mapped[int] = mapped_column(
@@ -35,7 +33,6 @@ class ProductTranslation(Base):
     material: Mapped[str | None] = mapped_column(Text, nullable=True)
     color: Mapped[str | None] = mapped_column(String(100), nullable=True)
     dimensions_text: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    slug: Mapped[str | None] = mapped_column(String(255), nullable=True)
     seo_title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     seo_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     specs: Mapped[Dict[str, Any] | None] = mapped_column(

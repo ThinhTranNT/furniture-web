@@ -86,7 +86,6 @@ class ProductService:
             material=data.material,
             color=data.color,
             dimensions_text=data.dimensions,
-            slug=data.slug,
         )
 
     @staticmethod
@@ -98,8 +97,6 @@ class ProductService:
                 continue
             if "name" in values:
                 values["name"] = (values["name"] or "").strip() or None
-            if "slug" in values:
-                values["slug"] = (values["slug"] or "").strip() or None
             if isinstance(values.get("specs"), dict) and "Bảo hành" in values["specs"]:
                 values["specs"] = dict(values["specs"])
                 values["specs"].setdefault("warranty", values["specs"]["Bảo hành"])
@@ -108,11 +105,8 @@ class ProductService:
             if language_code == "vi":
                 if values.get("name") is None and "name" in values:
                     raise ValueError("Vietnamese translation name must not be blank")
-                if values.get("slug") is None and "slug" in values:
-                    raise ValueError("Vietnamese translation slug must not be blank")
                 if translation is None:
                     values.setdefault("name", product.name.strip())
-                    values.setdefault("slug", product.slug.strip())
             is_empty = not any(value not in (None, "", {}) for value in values.values())
             is_full_clear = content.model_fields_set == set(ProductTranslationInput.model_fields)
             if language_code != "vi" and translation and is_empty and is_full_clear:
@@ -130,19 +124,19 @@ class ProductService:
 
             legacy_fields = {
                 "name": "name", "description": "description", "material": "material",
-                "color": "color", "dimensions_text": "dimensions", "slug": "slug",
+                "color": "color", "dimensions_text": "dimensions",
             } if language_code == "vi" else {}
             for source, target in legacy_fields.items():
                 if source in values:
                     setattr(product, target, values[source])
 
         vi = existing.get("vi")
-        if vi is None or not vi.name or not vi.name.strip() or not vi.slug or not vi.slug.strip():
+        if vi is None or not vi.name or not vi.name.strip():
             raise ValueError("A valid Vietnamese translation is required")
 
     @staticmethod
     def _sync_legacy_translations(product, values):
-        localized_fields = {"name", "description", "material", "color", "dimensions", "slug"}
+        localized_fields = {"name", "description", "material", "color", "dimensions"}
         if not localized_fields.intersection(values):
             return
         current = next((item for item in product.translations if item.language_code == "vi"), None)
@@ -152,7 +146,6 @@ class ProductService:
             material=values.get("material", current.material if current else product.material),
             color=values.get("color", current.color if current else product.color),
             dimensions_text=values.get("dimensions", current.dimensions_text if current else product.dimensions),
-            slug=values.get("slug", current.slug if current else product.slug),
             specs=current.specs if current else None,
         )
         ProductService._apply_translations(product, {"vi": content})

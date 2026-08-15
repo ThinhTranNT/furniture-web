@@ -30,6 +30,7 @@ backend/backups/
 
 # Environment & Secret files
 .env
+.env.r2
 .env.local
 .env.development.local
 .env.test.local

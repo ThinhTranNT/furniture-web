@@ -58,14 +58,12 @@ async def seed_test_data(db_session):
             language_code="vi",
             name="Sofa Da Premium Milano",
             description="Sofa da cao cấp",
-            slug="sofa-da-premium-milano",
             specs={"warranty": "5 năm", "variant_names": {"v1": "Cỡ lớn"}},
         ),
         ProductTranslation(
             language_code="en",
             name="Premium Milano Leather Sofa",
             description="Premium leather sofa",
-            slug="premium-milano-leather-sofa",
             seo_title="Premium sofa",
             seo_description="Premium English description",
             specs={"warranty": "5 years", "variant_names": {"v1": "Large"}},
@@ -86,7 +84,7 @@ async def seed_test_data(db_session):
         in_stock=True
     )
     p2.rooms = [room_dr]
-    p2.translations = [ProductTranslation(language_code="vi", name="Bàn Ăn Gỗ Sồi Oak", description="Bàn ăn gỗ sồi", slug="ban-an-go-soi-oak")]
+    p2.translations = [ProductTranslation(language_code="vi", name="Bàn Ăn Gỗ Sồi Oak", description="Bàn ăn gỗ sồi")]
     p2.images = [ProductImage(image_url="https://images.unsplash.com/photo-1615066390971-03e4e1c36ddf", is_primary=True)]
 
     p3 = Product(
@@ -102,7 +100,7 @@ async def seed_test_data(db_session):
         in_stock=True
     )
     p3.rooms = [room_lr, room_br, room_off]
-    p3.translations = [ProductTranslation(language_code="vi", name="Đèn Cây Nordic", description="Đèn cây sang trọng", slug="den-cay-nordic")]
+    p3.translations = [ProductTranslation(language_code="vi", name="Đèn Cây Nordic", description="Đèn cây sang trọng")]
     p3.images = [ProductImage(image_url="https://images.unsplash.com/photo-1507473885765-e6ed057f782c", is_primary=True)]
 
     db_session.add_all([p1, p2, p3])
@@ -326,7 +324,7 @@ async def test_product_create_adds_missing_vietnamese_translation(client: AsyncC
             "name": "Legacy Vietnamese Name",
             "slug": "legacy-vietnamese-name",
             "price": 100,
-            "translations": {"en": {"name": "English Name", "slug": "english-name"}},
+            "translations": {"en": {"name": "English Name"}},
         },
         headers={"X-Admin-Key": "test-key"},
     )
@@ -350,12 +348,10 @@ async def test_product_create_stores_english_and_khmer_translations(client: Asyn
             "translations": {
                 "en": {
                     "name": "English name",
-                    "slug": "english-name",
                     "specs": {"variant_names": {"v1": "Large"}},
                 },
                 "km": {
                     "name": "ឈ្មោះខ្មែរ",
-                    "slug": "khmer-name",
                     "specs": {"variant_names": {"v1": "ធំ"}},
                 },
             },
@@ -367,15 +363,18 @@ async def test_product_create_stores_english_and_khmer_translations(client: Asyn
     english = (await client.get(f"/api/products/{product_id}?lang=en")).json()
     khmer = (await client.get(f"/api/products/{product_id}?lang=km")).json()
     assert english["name"] == "English name"
+    assert english["slug"] == "ten-tieng-viet"
     assert english["specs"]["variants"][0]["name"] == "Large"
     assert khmer["name"] == "ឈ្មោះខ្មែរ"
+    assert khmer["slug"] == "ten-tieng-viet"
     assert khmer["specs"]["variants"][0]["name"] == "ធំ"
+    assert "slug" not in response.json()["translations"]["en"]
     assert "variant_name" not in response.json()["specs"]["variants"][0]
     assert (await client.get("/api/products?lang=km&search=ឈ្មោះខ្មែរ")).json()["total_items"] == 1
 
 
 @pytest.mark.asyncio
-async def test_duplicate_sku_and_localized_slug_return_conflict(client: AsyncClient, monkeypatch):
+async def test_duplicate_sku_and_slug_return_conflict(client: AsyncClient, monkeypatch):
     monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
     headers = {"X-Admin-Key": "test-key"}
     created = await client.post(
@@ -385,7 +384,7 @@ async def test_duplicate_sku_and_localized_slug_return_conflict(client: AsyncCli
             "slug": "unique-product",
             "sku": "DUPLICATE-SKU",
             "price": 100,
-            "translations": {"en": {"name": "Unique product EN", "slug": "shared-en-slug"}},
+            "translations": {"en": {"name": "Unique product EN"}},
         },
         headers=headers,
     )
@@ -402,10 +401,10 @@ async def test_duplicate_sku_and_localized_slug_return_conflict(client: AsyncCli
         "/api/products",
         json={
             "name": "Third product",
-            "slug": "third-product",
+            "slug": "unique-product",
             "sku": "UNIQUE-SKU",
             "price": 100,
-            "translations": {"en": {"name": "Third product EN", "slug": "shared-en-slug"}},
+            "translations": {"en": {"name": "Third product EN"}},
         },
         headers=headers,
     )
@@ -452,7 +451,7 @@ async def test_partial_translation_patch_preserves_unsent_fields(client: AsyncCl
     english = response.json()["translations"]["en"]
     assert english["name"] == "Renamed English Sofa"
     assert english["description"] == "Premium leather sofa"
-    assert english["slug"] == "premium-milano-leather-sofa"
+    assert "slug" not in english
     assert english["seo_title"] == "Premium sofa"
     assert english["seo_description"] == "Premium English description"
     assert english["specs"] == {"warranty": "5 years", "variant_names": {"v1": "Large"}}
@@ -474,7 +473,7 @@ async def test_update_rejects_full_null_vietnamese_translation(client: AsyncClie
     product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
     fields = [
         "name", "description", "short_description", "material", "color",
-        "dimensions_text", "slug", "seo_title", "seo_description", "specs",
+        "dimensions_text", "seo_title", "seo_description", "specs",
     ]
     response = await client.patch(
         f"/api/products/{product_id}",

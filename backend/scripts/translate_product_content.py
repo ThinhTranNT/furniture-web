@@ -11,10 +11,8 @@ import argparse
 import asyncio
 import json
 import os
-import re
 import sys
 import time
-import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Iterable
@@ -76,16 +74,6 @@ DEFAULT_CACHE = BACKEND_DIR / ".translation-cache.json"
 
 def is_present(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
-
-
-def slugify(value: str, product_id: int, _language_code: str = "en") -> str:
-    normalized = unicodedata.normalize("NFKD", value)
-    normalized = normalized.encode("ascii", "ignore").decode("ascii")
-    slug = re.sub(r"[^\w]+", "-", normalized.lower(), flags=re.UNICODE).strip("-_")
-    if not slug:
-        slug = "product"
-    suffix = f"-{product_id}"
-    return f"{slug[: 255 - len(suffix)].rstrip('-')}{suffix}"
 
 
 def make_batches(values: Iterable[str], max_chars: int) -> list[list[str]]:
@@ -206,7 +194,6 @@ def snapshot(row: ProductTranslation) -> dict[str, Any]:
         "product_id": row.product_id,
         "language_code": row.language_code,
         **{field: getattr(row, field) for field in TEXT_FIELDS},
-        "slug": row.slug,
         "specs": dict(row.specs or {}),
     }
 
@@ -316,14 +303,6 @@ async def persist_translations(cache: dict[str, dict[str, str]]) -> dict[str, in
                     if is_present(source_value) and not is_present(getattr(target, field)):
                         setattr(target, field, translated(cache, language_code, source_value))
                         changed = True
-
-                if is_present(target.name) and not is_present(target.slug):
-                    slug_source = target.name
-                    if language_code == "km":
-                        english = rows.get((product_id, "en"))
-                        slug_source = english.name if english and is_present(english.name) else source.name
-                    target.slug = slugify(slug_source, product_id)
-                    changed = True
 
                 source_specs = source.specs or {}
                 target_specs = dict(target.specs or {})

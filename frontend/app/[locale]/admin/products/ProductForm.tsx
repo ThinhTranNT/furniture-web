@@ -54,7 +54,6 @@ export default function ProductForm({
         dimensions_text: form.get(`dimensions_${code}`) || null,
         material: form.get(`material_${code}`) || null,
         color: form.get(`color_${code}`) || null,
-        slug: form.get(`slug_${code}`) || null,
         seo_title: form.get(`seo_title_${code}`) || null,
         seo_description: form.get(`seo_description_${code}`) || null,
         specs: Object.keys(translationSpecs).length ? translationSpecs : null,
@@ -66,7 +65,7 @@ export default function ProductForm({
     onSave({
       name: vi.name,
       sku: form.get('sku') || null,
-      slug: vi.slug,
+      slug: form.get('slug'),
       description: vi.description,
       price: Number(form.get('price')),
       original_price: form.get('original_price') ? Number(form.get('original_price')) : null,
@@ -109,6 +108,7 @@ export default function ProductForm({
             <h3 className="font-semibold">Thông tin chính</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-medium">SKU<input name="sku" maxLength={100} className={inputClass} defaultValue={product?.sku || ''} /></label>
+              <label className="grid gap-1.5 text-sm font-medium">Slug<input name="slug" required maxLength={255} className={inputClass} defaultValue={product?.slug || ''} /></label>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế (USD)<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
@@ -134,10 +134,7 @@ export default function ProductForm({
             return (
               <section key={code} className="grid gap-4 rounded-2xl border bg-white p-5 lg:col-span-2">
                 <h3 className="font-semibold">{label} ({code.toUpperCase()})</h3>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="grid gap-1.5 text-sm font-medium">Tên sản phẩm<input name={`name_${code}`} required={code === 'vi'} maxLength={255} className={inputClass} defaultValue={translation?.name || (code === 'vi' ? product?.name : '')} /></label>
-                  <label className="grid gap-1.5 text-sm font-medium">Slug<input name={`slug_${code}`} required={code === 'vi'} maxLength={255} className={inputClass} defaultValue={translation?.slug || (code === 'vi' ? product?.slug : '')} /></label>
-                </div>
+                <label className="grid gap-1.5 text-sm font-medium">Tên sản phẩm<input name={`name_${code}`} required={code === 'vi'} maxLength={255} className={inputClass} defaultValue={translation?.name || (code === 'vi' ? product?.name : '')} /></label>
                 <label className="grid gap-1.5 text-sm font-medium">Mô tả ngắn<textarea name={`short_description_${code}`} className={`${inputClass} min-h-20 resize-y`} defaultValue={translation?.short_description || ''} /></label>
                 <label className="grid gap-1.5 text-sm font-medium">Mô tả<textarea name={`description_${code}`} className={`${inputClass} min-h-36 resize-y`} defaultValue={translation?.description || (code === 'vi' ? product?.description || '' : '')} /></label>
                 <div className="grid gap-4 sm:grid-cols-3">

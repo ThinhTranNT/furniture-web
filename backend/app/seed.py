@@ -395,7 +395,6 @@ async def seed_database():
                         dimensions_text=raw_p.get("dimensions"),
                         material=raw_p.get("material"),
                         color=raw_p.get("color"),
-                        slug=raw_p["slug"],
                         specs=translation_specs or None,
                     )
                 )

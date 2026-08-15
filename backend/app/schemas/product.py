@@ -23,12 +23,11 @@ class ProductTranslationInput(BaseModel):
     material: Optional[str] = None
     color: Optional[str] = Field(default=None, max_length=100)
     dimensions_text: Optional[str] = Field(default=None, max_length=255)
-    slug: Optional[str] = Field(default=None, max_length=255)
     seo_title: Optional[str] = Field(default=None, max_length=255)
     seo_description: Optional[str] = None
     specs: Optional[Dict[str, Any]] = None
 
-    @field_validator("name", "slug", mode="before")
+    @field_validator("name", mode="before")
     @classmethod
     def trim_optional_identifier(cls, value):
         return value.strip() or None if isinstance(value, str) else value
@@ -93,17 +92,13 @@ class ProductCreate(ProductBase):
         if vi is None:
             vi = ProductTranslationInput(
                 name=self.name,
-                slug=self.slug,
                 description=self.description,
                 dimensions_text=self.dimensions,
                 material=self.material,
                 color=self.color,
             )
         else:
-            vi = vi.model_copy(update={
-                "name": vi.name or self.name,
-                "slug": vi.slug or self.slug,
-            })
+            vi = vi.model_copy(update={"name": vi.name or self.name})
         self.translations["vi"] = vi
         return self
 
@@ -146,8 +141,6 @@ class ProductUpdate(BaseModel):
         if vi:
             if "name" in vi.model_fields_set and vi.name is None:
                 raise ValueError("Vietnamese translation name must not be blank")
-            if "slug" in vi.model_fields_set and vi.slug is None:
-                raise ValueError("Vietnamese translation slug must not be blank")
         return self
 
 
@@ -240,14 +233,13 @@ class ProductResponse(ProductFields):
             ]
 
         name = localized("name")
-        slug = localized("slug")
-        if not name or not slug:
+        if not name:
             raise ValueError(f"Product {product.id} has no valid Vietnamese translation")
 
         return cls(
             id=product.id,
             name=name,
-            slug=slug,
+            slug=product.slug,
             description=localized("description"),
             short_description=localized("short_description"),
             price=0 if hide_price else product.price,
@@ -305,7 +297,6 @@ class ProductAdminResponse(ProductResponse):
                 material=item.material,
                 color=item.color,
                 dimensions_text=item.dimensions_text,
-                slug=item.slug,
                 seo_title=item.seo_title,
                 seo_description=item.seo_description,
                 specs=item.specs,
