@@ -7,8 +7,8 @@ import { getProducts } from "@/lib/api";
 export const revalidate = 0;
 
 interface ProductsPageProps {
-  params: { locale: string };
-  searchParams: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
     page?: string;
     limit?: string;
     category?: string;
@@ -20,22 +20,24 @@ interface ProductsPageProps {
     new_arrival?: string;
     best_seller?: string;
     in_stock?: string;
-  };
+  }>;
 }
 
-export default async function ProductsPage({ params: { locale }, searchParams }: ProductsPageProps) {
+export default async function ProductsPage({ params, searchParams }: ProductsPageProps) {
+  const { locale } = await params;
+  const query = await searchParams;
   const initialParams: ProductQueryParams = {
-    page: searchParams.page ? Number(searchParams.page) : 1,
-    limit: searchParams.limit ? Number(searchParams.limit) : 12,
-    category: searchParams.category,
-    room: searchParams.room,
-    sub_category: searchParams.sub_category,
-    search: searchParams.search,
-    sort: searchParams.sort as any,
-    featured: searchParams.featured === "true" ? true : undefined,
-    new_arrival: searchParams.new_arrival === "true" ? true : undefined,
-    best_seller: searchParams.best_seller === "true" ? true : undefined,
-    in_stock: searchParams.in_stock === "true" ? true : undefined,
+    page: query.page ? Number(query.page) : 1,
+    limit: query.limit ? Number(query.limit) : 12,
+    category: query.category,
+    room: query.room,
+    sub_category: query.sub_category,
+    search: query.search,
+    sort: query.sort as any,
+    featured: query.featured === "true" ? true : undefined,
+    new_arrival: query.new_arrival === "true" ? true : undefined,
+    best_seller: query.best_seller === "true" ? true : undefined,
+    in_stock: query.in_stock === "true" ? true : undefined,
     locale: locale === "en" || locale === "km" ? locale : "vi",
   };
 

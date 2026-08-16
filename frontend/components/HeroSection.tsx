@@ -17,6 +17,7 @@ export default function HeroSection() {
         alt="Golden Ocean luxury furniture"
         fill
         priority
+        sizes="100vw"
         className="object-cover object-center opacity-70 scale-105 transition-transform duration-1000"
       />
 

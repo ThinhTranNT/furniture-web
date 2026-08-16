@@ -9,10 +9,10 @@ export const revalidate = 0;
 const getProduct = cache(getProductById);
 
 interface ProductDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
     locale: string;
-  };
+  }>;
 }
 
 function productLocale(locale: string) {
@@ -20,7 +20,8 @@ function productLocale(locale: string) {
 }
 
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
-  const product = await getProduct(params.id, productLocale(params.locale));
+  const { id, locale } = await params;
+  const product = await getProduct(id, productLocale(locale));
   if (!product) return {};
   return {
     title: product.seo_title || `${product.name} | GOLDEN OCEAN`,
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: ProductDetailPageProps): Prom
 }
 
 export default async function ProductDetailPage({ params }: ProductDetailPageProps) {
-  const locale = productLocale(params.locale);
-  const product = await getProduct(params.id, locale);
+  const { id, locale: requestedLocale } = await params;
+  const locale = productLocale(requestedLocale);
+  const product = await getProduct(id, locale);
 
   if (!product) {
     notFound();

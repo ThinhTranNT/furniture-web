@@ -13,10 +13,11 @@ import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 export const revalidate = 0;
 
 export default async function HomePage({
-  params: { locale },
+  params,
 }: {
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "featured" });
   const tServices = await getTranslations({ locale, namespace: "services" });
   const tConsultation = await getTranslations({ locale, namespace: "consultation" });
@@ -95,7 +96,7 @@ export default async function HomePage({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid overflow-hidden rounded-3xl bg-neutral-900 lg:grid-cols-2">
           <div className="relative min-h-80 lg:order-2">
-            <Image src="/designer/kitchen.jpg" alt={tConsultation("design_image_alt")} fill className="object-cover" />
+            <Image src="/designer/kitchen.jpg" alt={tConsultation("design_image_alt")} fill sizes="(max-width: 1024px) 100vw, 640px" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center px-6 py-12 text-white sm:px-10">
             <span className="text-xs font-bold uppercase tracking-widest text-brand-300">{tConsultation("design_badge")}</span>

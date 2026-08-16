@@ -6,18 +6,20 @@ import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 const images = ["kitchen.jpg", "bedroom.jpg", "dining.jpg", "kitchen-dark.jpg", "bedroom-wide.jpg", "kitchen-light.jpg", "open-space.jpg", "bedroom-detail.jpg"];
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "interior_design" });
   return { title: t("meta_title"), description: t("meta_description") };
 }
 
-export default async function InteriorDesignPage({ params: { locale } }: { params: { locale: string } }) {
+export default async function InteriorDesignPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "interior_design" });
 
   return (
     <div>
       <section className="relative flex min-h-[560px] items-end overflow-hidden bg-neutral-900">
-        <Image src="/designer/dining.jpg" alt={t("gallery_alt", { number: 1 })} fill priority className="object-cover opacity-65" />
+        <Image src="/designer/dining.jpg" alt={t("gallery_alt", { number: 1 })} fill priority sizes="100vw" className="object-cover opacity-65" />
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/45 to-transparent" />
         <div className="relative mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-brand-300">{t("badge")}</span>

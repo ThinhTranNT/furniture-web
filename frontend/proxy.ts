@@ -7,7 +7,7 @@ const intl = createMiddleware({
   localePrefix: 'always'
 });
 
-export default function middleware(request: NextRequest) {
+export default function proxy(request: NextRequest) {
   if (/^\/(vi|en|km)\/admin(?:\/|$)/.test(request.nextUrl.pathname)) {
     const auth = request.headers.get('authorization');
     const username = process.env.ADMIN_USERNAME;
