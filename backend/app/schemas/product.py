@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.schemas.category import CategoryResponse
 from app.schemas.room import RoomResponse
+from app.core.config import settings
 
 
 LanguageCode = Literal["vi", "en", "km"]
@@ -16,15 +17,21 @@ LANGUAGE_FALLBACKS: dict[str, tuple[str, ...]] = {
 }
 
 
+def public_image_url(value: str) -> str:
+    if value.startswith("/media/products/") and settings.MEDIA_PUBLIC_BASE_URL:
+        return f"{settings.MEDIA_PUBLIC_BASE_URL.rstrip('/')}{value}"
+    return value
+
+
 class ProductTranslationInput(BaseModel):
     name: Optional[str] = Field(default=None, max_length=255)
-    description: Optional[str] = None
-    short_description: Optional[str] = None
-    material: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=20000)
+    short_description: Optional[str] = Field(default=None, max_length=1000)
+    material: Optional[str] = Field(default=None, max_length=5000)
     color: Optional[str] = Field(default=None, max_length=100)
     dimensions_text: Optional[str] = Field(default=None, max_length=255)
     seo_title: Optional[str] = Field(default=None, max_length=255)
-    seo_description: Optional[str] = None
+    seo_description: Optional[str] = Field(default=None, max_length=1000)
     specs: Optional[Dict[str, Any]] = None
 
     @field_validator("name", mode="before")
@@ -39,11 +46,16 @@ class ProductImageResponse(BaseModel):
     is_primary: bool
     display_order: int
 
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def use_public_media_url(cls, value):
+        return public_image_url(value) if isinstance(value, str) else value
+
     model_config = ConfigDict(from_attributes=True)
 
 
 class ProductImageInput(BaseModel):
-    image_url: str = Field(pattern=r"^(https?://|/media/products/)", max_length=500)
+    image_url: str = Field(pattern=r"^(https://|/media/products/)", max_length=500)
     is_primary: bool = False
     display_order: int = Field(default=0, ge=0)
 
@@ -53,7 +65,7 @@ class ProductFields(BaseModel):
     price: Decimal = Field(ge=0)
     original_price: Optional[Decimal] = Field(default=None, ge=0)
     category_id: Optional[int] = None
-    sub_category: Optional[str] = None
+    sub_category: Optional[str] = Field(default=None, max_length=100)
     in_stock: bool = True
     price_on_request: bool = False
     is_new: bool = False
@@ -65,9 +77,9 @@ class ProductFields(BaseModel):
 class ProductBase(ProductFields):
     name: str = Field(min_length=1, max_length=255)
     slug: str = Field(min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=20000)
     dimensions: Optional[str] = Field(default=None, max_length=255)
-    material: Optional[str] = None
+    material: Optional[str] = Field(default=None, max_length=5000)
     color: Optional[str] = Field(default=None, max_length=100)
     specs: Optional[Dict[str, Any]] = None
     translations: Dict[LanguageCode, ProductTranslationInput] = Field(default_factory=dict)
@@ -81,8 +93,8 @@ class ProductBase(ProductFields):
 
 
 class ProductCreate(ProductBase):
-    room_ids: List[int] = Field(default_factory=list)
-    images: List[ProductImageInput] = Field(default_factory=list)
+    room_ids: List[int] = Field(default_factory=list, max_length=50)
+    images: List[ProductImageInput] = Field(default_factory=list, max_length=50)
 
     @model_validator(mode="after")
     def valid_product(self):
@@ -107,13 +119,13 @@ class ProductUpdate(BaseModel):
     sku: Optional[str] = Field(default=None, max_length=100)
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
     slug: Optional[str] = Field(default=None, min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(default=None, max_length=20000)
     price: Optional[Decimal] = Field(default=None, ge=0)
     original_price: Optional[Decimal] = Field(default=None, ge=0)
     category_id: Optional[int] = None
-    sub_category: Optional[str] = None
-    room_ids: Optional[List[int]] = None
-    images: Optional[List[ProductImageInput]] = None
+    sub_category: Optional[str] = Field(default=None, max_length=100)
+    room_ids: Optional[List[int]] = Field(default=None, max_length=50)
+    images: Optional[List[ProductImageInput]] = Field(default=None, max_length=50)
     in_stock: Optional[bool] = None
     price_on_request: Optional[bool] = None
     is_new: Optional[bool] = None
@@ -121,7 +133,7 @@ class ProductUpdate(BaseModel):
     is_best_seller: Optional[bool] = None
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     dimensions: Optional[str] = Field(default=None, max_length=255)
-    material: Optional[str] = None
+    material: Optional[str] = Field(default=None, max_length=5000)
     color: Optional[str] = Field(default=None, max_length=100)
     specs: Optional[Dict[str, Any]] = None
     translations: Optional[Dict[LanguageCode, ProductTranslationInput]] = None
@@ -270,7 +282,7 @@ class ProductResponse(ProductFields):
             category_name=product.category.name if product.category else None,
             category_slug=product.category.slug if product.category else None,
             room_slugs=[room.slug for room in product.rooms],
-            primary_image_url=product.primary_image_url,
+            primary_image_url=public_image_url(product.primary_image_url),
         )
 
 
@@ -325,11 +337,11 @@ class ProductAdminListResponse(BaseModel):
 class ProductQueryParams(BaseModel):
     page: int = Field(default=1, ge=1)
     limit: int = Field(default=12, ge=1, le=100)
-    category: Optional[str] = None
-    room: Optional[str] = None
-    sub_category: Optional[str] = None
-    search: Optional[str] = None
-    sort: Optional[str] = None
+    category: Optional[str] = Field(default=None, max_length=100)
+    room: Optional[str] = Field(default=None, max_length=100)
+    sub_category: Optional[str] = Field(default=None, max_length=100)
+    search: Optional[str] = Field(default=None, max_length=100)
+    sort: Optional[Literal["price_asc", "price_desc", "name", "newest"]] = None
     featured: Optional[bool] = None
     new_arrival: Optional[bool] = None
     best_seller: Optional[bool] = None

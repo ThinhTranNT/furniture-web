@@ -288,7 +288,7 @@ class ProductService:
 
         # Filtering by search (name or description)
         if params.search:
-            search_pattern = f"%{params.search.strip()}%"
+            search_term = params.search.strip()
             search_languages = (
                 LANGUAGE_FALLBACKS
                 if params.search_all_languages
@@ -297,8 +297,8 @@ class ProductService:
             search_conditions = [
                 ProductTranslation.language_code.in_(search_languages),
                 or_(
-                    ProductTranslation.name.ilike(search_pattern),
-                    ProductTranslation.description.ilike(search_pattern),
+                    ProductTranslation.name.icontains(search_term, autoescape=True),
+                    ProductTranslation.description.icontains(search_term, autoescape=True),
                 ),
             ]
             search_filter = Product.translations.any(and_(*search_conditions))

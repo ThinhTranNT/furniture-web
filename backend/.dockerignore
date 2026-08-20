@@ -1,6 +1,10 @@
 .env
+.postgres-password
 .venv
 __pycache__
 *.pyc
 .pytest_cache
 furniture_catalog.db
+tests
+scripts
+requirements-dev.txt

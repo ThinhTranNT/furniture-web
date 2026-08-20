@@ -70,9 +70,9 @@ logger.info(f"Configured CORS origins: {origins}")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["Accept", "Content-Type"],
 )
 
 # Global Exception Handler
@@ -88,9 +88,13 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"detail": detail_msg}
     )
 
-# Dynamic Health check endpoint using FastAPI Dependency Injection (get_db)
 @app.get("/health", tags=["Health"])
-async def health_check(db: AsyncSession = Depends(get_db)):
+async def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/ready", tags=["Health"])
+async def readiness_check(db: AsyncSession = Depends(get_db)):
     try:
         await db.execute(text("SELECT 1"))
         return {"status": "ok", "database": "ok"}

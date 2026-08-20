@@ -1,5 +1,6 @@
 import createMiddleware from 'next-intl/middleware';
 import { NextRequest, NextResponse } from 'next/server';
+import { AdminAuthError, requireAdmin } from './lib/admin-auth.mjs';
 
 const intl = createMiddleware({
   locales: ['vi', 'en', 'km'],
@@ -9,15 +10,13 @@ const intl = createMiddleware({
 
 export default function proxy(request: NextRequest) {
   if (/^\/(vi|en|km)\/admin(?:\/|$)/.test(request.nextUrl.pathname)) {
-    const auth = request.headers.get('authorization');
-    const username = process.env.ADMIN_USERNAME;
-    const password = process.env.ADMIN_PASSWORD;
-    if (!username || !password) {
-      return new NextResponse('Admin authentication is not configured', { status: 503 });
-    }
-    const expected = `Basic ${btoa(`${username}:${password}`)}`;
-    if (auth !== expected) {
-      return new NextResponse('Authentication required', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Admin"' } });
+    try {
+      requireAdmin(request.headers.get('authorization'));
+    } catch (error) {
+      const status = error instanceof AdminAuthError ? error.status : 503;
+      const message = error instanceof AdminAuthError ? error.message : 'Admin authentication is not configured';
+      const headers = status === 401 ? { 'WWW-Authenticate': 'Basic realm="Admin"' } : undefined;
+      return new NextResponse(message, { status, headers });
     }
   }
   return intl(request);

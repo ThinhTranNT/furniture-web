@@ -1,65 +1,93 @@
-# README - Triển Khai Production (Deployment Guide)
+# Triển khai production an toàn
 
-Tài liệu hướng dẫn các bước triển khai dự án **Simple Furniture Web** lên máy chủ VPS Production.
+Chỉ dùng `docker-compose.prod.yml` trên VPS. File `docker-compose.yml` dành cho máy phát triển và chỉ publish cổng trên `127.0.0.1`.
 
----
+## 1. Chuẩn bị VPS
 
-## 1. Các File Cấu Hình Sản Xuất Đã Chuẩn Bị
-- `docker-compose.prod.yml`: Đóng gói Backend, Frontend, Database và **Caddy Server** (Reverse Proxy & Auto-HTTPS).
-- `Caddyfile`: Cấu hình Caddy tự động xin cấp và gia hạn SSL (Let's Encrypt), route kết nối HTTPS tới Frontend (3000) & Backend API (8000).
-- `.env.production.example`: Mẫu biến môi trường chuẩn HTTPS.
-- `backend/Dockerfile`: Đã cập nhật non-root user và loại bỏ migration tự động.
-- `frontend/Dockerfile`: Đã hỗ trợ Next.js standalone build với non-root user.
+- Ubuntu LTS đã cập nhật, Docker Engine và Docker Compose plugin.
+- DNS `A/AAAA` của domain trỏ về VPS.
+- Firewall chỉ mở SSH, `80/tcp` và `443/tcp`. PostgreSQL `5432`, frontend `3000` và backend `8000` không được public.
+- SSH dùng key; tắt đăng nhập root và mật khẩu sau khi xác nhận key hoạt động.
 
----
+Nếu dùng Cloudflare, bật proxy và tạo rate-limit/WAF rule tối thiểu cho `/admin*`, `/_next/*` Server Actions và `/api/*`. Caddy giới hạn body 2 MiB nhưng không thay thế rate limiting ở edge.
 
-## 2. Hướng Dẫn Triển Khai Trên Server VPS (Khi có Domain & VPS)
+## 2. Tạo cấu hình và secrets
 
-### Bước 1: Chuẩn bị Server
-1. Đăng nhập SSH vào VPS Ubuntu.
-2. Cài đặt Docker & Docker Compose:
-   ```bash
-   curl -fsSL https://get.docker.com -o get-docker.sh
-   sudo sh get-docker.sh
-   ```
-
-### Bước 2: Trỏ Domain Về VPS
-- Vào trang quản lý tên miền, trỏ bản ghi **A Record**: `@` và `www` về IP Public của VPS.
-
-### Bước 3: Kéo Code và Cấu Hình File Môi Trường
-1. Clone dự án về VPS:
-   ```bash
-   git clone <link-git-cua-ban> /var/www/simple-furniture-web
-   cd /var/www/simple-furniture-web
-   ```
-2. Tạo file `.env` cho Production:
-   ```bash
-   cp .env.production.example .env
-   nano .env
-   ```
-   *Sửa các biến:*
-   - `DOMAIN_NAME`: Điền tên miền của bạn (ví dụ `furniture.com`).
-   - `POSTGRES_PASSWORD`: Điền mật khẩu DB mạnh.
-   - `NEXT_PUBLIC_API_URL`: `https://furniture.com` (Origin gốc, vì Frontend code tự nối `/api/products`).
-   - `BACKEND_CORS_ORIGINS`: `https://furniture.com`
-
-### Bước 4: Chạy Migration Cấu Trúc Database Trước
-Khởi chạy container DB tạm thời và thực thi lệnh Alembic migration để tạo bảng trước khi bật hệ thống:
 ```bash
-docker compose -f docker-compose.prod.yml run --rm backend alembic upgrade head
+cp .env.production.example .env
+chmod 600 .env
 ```
 
-### Bước 5: Khởi Chạy Toàn Bộ Ứng Dụng với Caddy Auto-HTTPS
-```bash
-docker compose -f docker-compose.prod.yml up -d
-```
-> **Lưu ý:** Caddy container sẽ tự động giao tiếp với Let's Encrypt để cấp SSL HTTPS hợp lệ cho `DOMAIN_NAME` ngay khi container khởi chạy mà **KHÔNG cần cài Certbot hay cấu hình gì thêm**.
+Tạo **mỗi secret độc lập**; không dùng lại giá trị giữa DB, Basic Auth và API key:
 
-### (Tùy chọn) Chạy Seed Dữ Liệu Ban Đầu Thủ Công
-Nếu trang web mới tinh và bạn muốn thêm dữ liệu sản phẩm mẫu:
 ```bash
-docker compose -f docker-compose.prod.yml exec backend python -m app.seed
+openssl rand -base64 48
 ```
 
----
-*Chúc bạn triển khai ứng dụng thành công!*
+Điền đủ `POSTGRES_BOOTSTRAP_PASSWORD`, `POSTGRES_OWNER_PASSWORD`, `POSTGRES_APP_PASSWORD`, `ADMIN_PASSWORD` và `ADMIN_API_KEY` trong `.env`. Không commit `.env`.
+
+Kiểm tra cấu hình đã render, không in nội dung secrets ra log:
+
+```bash
+docker compose -f docker-compose.prod.yml config --quiet
+```
+
+## 3. Database và migration
+
+Ba role được tách riêng:
+
+- `postgres`: chỉ bootstrap/quản trị khẩn cấp.
+- `furniture_owner`: chạy Alembic và sở hữu schema.
+- `furniture_app`: backend runtime, chỉ có CRUD và quyền sequence.
+
+Với database mới:
+
+```bash
+docker compose -f docker-compose.prod.yml up -d db
+docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+```
+
+Script `ops/postgres/init/10-app-roles.sh` tự tạo role khi volume được khởi tạo lần đầu. Nếu dùng volume đã tồn tại, sao lưu trước rồi chạy script một lần trong container DB và chạy migration. Không gắn trực tiếp data directory PostgreSQL 15 vào container PostgreSQL 18; dùng `pg_dump`/`pg_restore` để nâng phiên bản.
+
+## 4. Khởi chạy
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=100 backend frontend caddy
+```
+
+Kiểm tra:
+
+```bash
+curl -fsS https://YOUR_DOMAIN/health
+curl -I https://YOUR_DOMAIN/
+```
+
+Response phải có HSTS, `nosniff`, Referrer-Policy và Permissions-Policy; không được lộ `Server` hoặc `X-Powered-By`. CSP đang ở chế độ `Report-Only`: theo dõi vi phạm trước khi chuyển thành CSP cưỡng chế.
+
+## 5. Sao lưu và phục hồi
+
+Tạo backup định kỳ bằng `pg_dump --format=custom`, mã hóa và đẩy sang nơi lưu trữ ngoài VPS. Giữ ít nhất một bản theo ngày và một bản theo tuần. Ví dụ tạo dump thủ công:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_dump --username postgres --format=custom furniture_catalog > furniture_catalog.dump
+```
+
+Kiểm tra phục hồi trên một database/container tạm trước khi go-live và định kỳ hằng tháng. Backup chưa được xem là hợp lệ nếu chưa thử restore.
+
+## 6. Checklist trước khi mở traffic
+
+- `docker compose ... config --quiet` thành công và không có port `3000`, `8000`, `5432` public.
+- Migration chạy bằng `furniture_owner`; backend kết nối bằng `furniture_app`; role app có `rolsuper = false`.
+- Basic Auth sai bị từ chối; Server Action sai hoặc thiếu Authorization bị từ chối ngay trong action.
+- `ADMIN_API_KEY` frontend/backend khớp nhưng khác `ADMIN_PASSWORD`.
+- Cloudflare/WAF rate limiting hoạt động; origin chỉ nhận traffic dự kiến nếu bạn khóa origin theo Cloudflare.
+- Backup off-site và restore thử thành công.
+- Dừng hoặc firewall PostgreSQL local cũ trên `0.0.0.0:5432` sau thời gian dự phòng.
+- Chạy dependency audit và test theo hướng dẫn trong `README.md`.
+
+## 7. Cập nhật và rollback
+
+Trước mỗi lần cập nhật: tạo backup, lưu image/tag đang chạy, chạy migration rồi kiểm tra `/health`. Nếu migration không tương thích ngược, cần chuẩn bị migration downgrade hoặc kế hoạch restore; không dùng `git reset --hard` hay xóa volume DB để rollback.

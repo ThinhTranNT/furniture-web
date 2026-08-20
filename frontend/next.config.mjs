@@ -1,13 +1,14 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
+const mediaUrl = 'https://media.goldenocean-interior.com';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  poweredByHeader: false,
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    return [{ source: "/media/products/:path*", destination: `${apiUrl}/media/products/:path*` }];
+    return [{ source: "/media/products/:path*", destination: `${mediaUrl}/media/products/:path*` }];
   },
   images: {
     remotePatterns: [
@@ -18,6 +19,11 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "static.wixstatic.com",
+      },
+      {
+        protocol: "https",
+        hostname: "media.goldenocean-interior.com",
+        pathname: "/media/products/**",
       },
     ],
   },

@@ -1,6 +1,8 @@
 'use server';
 
 import { ProductListResponse, ProductQueryParams } from '@/types/product';
+import { headers } from 'next/headers';
+import { readSecret, requireAdmin } from '@/lib/admin-auth.mjs';
 
 const base = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://backend:8000';
 
@@ -8,7 +10,8 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 export type LoadResult = { ok: true; data: ProductListResponse } | { ok: false; error: string };
 
 export async function loadProducts(params: ProductQueryParams = {}): Promise<LoadResult> {
-  const key = process.env.ADMIN_API_KEY;
+  requireAdmin((await headers()).get('authorization'));
+  const key = readSecret('ADMIN_API_KEY');
   if (!key) return { ok: false, error: 'ADMIN_API_KEY chưa được cấu hình.' };
   const query = new URLSearchParams();
   for (const [name, value] of Object.entries(params)) {
@@ -27,7 +30,7 @@ export async function loadProducts(params: ProductQueryParams = {}): Promise<Loa
 }
 
 async function write(path: string, method: string, body?: unknown): Promise<ActionResult> {
-  const key = process.env.ADMIN_API_KEY;
+  const key = readSecret('ADMIN_API_KEY');
   if (!key) return { ok: false, error: 'ADMIN_API_KEY chưa được cấu hình.' };
 
   try {
@@ -50,7 +53,11 @@ async function write(path: string, method: string, body?: unknown): Promise<Acti
 }
 
 export async function saveProduct(product: unknown, id?: number) {
+  requireAdmin((await headers()).get('authorization'));
   return write(id ? `/api/products/${id}` : '/api/products', id ? 'PATCH' : 'POST', product);
 }
 
-export async function removeProduct(id: number) { return write(`/api/products/${id}`, 'DELETE'); }
+export async function removeProduct(id: number) {
+  requireAdmin((await headers()).get('authorization'));
+  return write(`/api/products/${id}`, 'DELETE');
+}

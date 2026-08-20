@@ -110,6 +110,10 @@ async def seed_test_data(db_session):
 async def test_health_check(client: AsyncClient):
     response = await client.get("/health")
     assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+    response = await client.get("/ready")
+    assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok"}
 
 @pytest.mark.asyncio
@@ -122,6 +126,20 @@ async def test_get_products_list(client: AsyncClient):
     assert data["page"] == 1
     assert data["limit"] == 12
     assert "translations" not in data["items"][0]
+
+
+@pytest.mark.asyncio
+async def test_relative_product_images_use_public_media_domain(client: AsyncClient, db_session, monkeypatch):
+    await db_session.execute(update(ProductImage).values(image_url="/media/products/example.jpg"))
+    await db_session.commit()
+    monkeypatch.setattr(settings, "MEDIA_PUBLIC_BASE_URL", "https://media.goldenocean-interior.com")
+
+    response = await client.get("/api/products?limit=1")
+    assert response.status_code == 200
+    product = response.json()["items"][0]
+    expected = "https://media.goldenocean-interior.com/media/products/example.jpg"
+    assert product["primary_image_url"] == expected
+    assert product["images"][0]["image_url"] == expected
 
 @pytest.mark.asyncio
 async def test_admin_products_include_all_translations(client: AsyncClient, monkeypatch):
@@ -174,6 +192,15 @@ async def test_search_by_name(client: AsyncClient):
     data = response.json()
     assert len(data["items"]) == 1
     assert "Milano" in data["items"][0]["name"]
+
+
+@pytest.mark.asyncio
+async def test_catalog_query_limits_and_literal_wildcards(client: AsyncClient):
+    assert (await client.get(f"/api/products?search={'x' * 101}")).status_code == 422
+    assert (await client.get("/api/products?sort=drop-table")).status_code == 422
+    response = await client.get("/api/products?search=%25")
+    assert response.status_code == 200
+    assert response.json()["total_items"] == 0
 
 @pytest.mark.asyncio
 async def test_english_product_content_and_search(client: AsyncClient):

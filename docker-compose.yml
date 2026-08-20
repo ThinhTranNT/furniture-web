@@ -1,72 +1,149 @@
+x-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
-    image: postgres:15-alpine
+    image: postgres:18-alpine
     container_name: furniture_catalog_db
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_bootstrap_password
       POSTGRES_DB: furniture_catalog
-    ports:
-      - "5434:5432"
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets:
+      - postgres_bootstrap_password
+      - postgres_owner_password
+      - postgres_app_password
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data_v18:/var/lib/postgresql
+      - ./ops/postgres/init/10-app-roles.sh:/docker-entrypoint-initdb.d/10-app-roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d furniture_catalog"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
-      - furniture_net
+      - data
+    logging: *default-logging
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: "production"
+      DEBUG: "false"
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: furniture_owner
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_owner_password
+      DATABASE_NAME: furniture_catalog
+    secrets:
+      - postgres_owner_password
+    command: ["alembic", "upgrade", "head"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - data
+    logging: *default-logging
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: furniture_catalog_backend
+    restart: unless-stopped
     environment:
-      APP_NAME: "Furniture Catalog API"
       APP_ENV: "production"
       DEBUG: "false"
       DATABASE_HOST: db
       DATABASE_PORT: 5432
-      DATABASE_USER: postgres
-      DATABASE_PASSWORD: postgres
+      DATABASE_USER: furniture_app
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_app_password
       DATABASE_NAME: furniture_catalog
-      DATABASE_URL: "postgresql+asyncpg://postgres:postgres@db:5432/furniture_catalog"
       BACKEND_CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
-      ADMIN_API_KEY: "change-this-long-random-key"
+      ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
       PRODUCT_MEDIA_DIR: "/media/cleaned"
+    secrets:
+      - postgres_app_password
+      - admin_api_key
     volumes:
       - ./media/cleaned:/media/cleaned:ro
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
-      - furniture_net
+      - edge
+      - data
+    logging: *default-logging
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: "http://localhost:8000"
     container_name: furniture_catalog_frontend
+    restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:8000"
       INTERNAL_API_URL: "http://backend:8000"
-      ADMIN_API_KEY: "change-this-long-random-key"
-      ADMIN_USERNAME: "admin"
-      ADMIN_PASSWORD: "change-this-password"
+      ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - admin_api_key
+      - admin_password
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
-      - furniture_net
+      - edge
+    logging: *default-logging
 
 networks:
-  furniture_net:
-    driver: bridge
+  edge:
+  data:
+    internal: true
 
 volumes:
-  postgres_data:
+  postgres_data_v18:
+
+secrets:
+  postgres_bootstrap_password:
+    environment: POSTGRES_BOOTSTRAP_PASSWORD
+  postgres_owner_password:
+    environment: POSTGRES_OWNER_PASSWORD
+  postgres_app_password:
+    environment: POSTGRES_APP_PASSWORD
+  admin_api_key:
+    environment: ADMIN_API_KEY
+  admin_password:
+    environment: ADMIN_PASSWORD

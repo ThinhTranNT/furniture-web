@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,11 +32,11 @@ def service_error(exc):
 async def get_products(
     page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
     limit: int = Query(default=12, ge=1, le=100, description="Items per page"),
-    category: str | None = Query(default=None, description="Category filter (slug or name)"),
-    room: str | None = Query(default=None, description="Room filter (slug or name)"),
-    sub_category: str | None = Query(default=None, description="Sub category filter"),
-    search: str | None = Query(default=None, description="Search term for name/description"),
-    sort: str | None = Query(default=None, description="Sorting parameter: price_asc, price_desc, name, newest"),
+    category: str | None = Query(default=None, max_length=100, description="Category filter (slug or name)"),
+    room: str | None = Query(default=None, max_length=100, description="Room filter (slug or name)"),
+    sub_category: str | None = Query(default=None, max_length=100, description="Sub category filter"),
+    search: str | None = Query(default=None, max_length=100, description="Search term for name/description"),
+    sort: Literal["price_asc", "price_desc", "name", "newest"] | None = Query(default=None),
     featured: bool | None = Query(default=None, description="Filter featured products"),
     new_arrival: bool | None = Query(default=None, description="Filter new-arrival products"),
     best_seller: bool | None = Query(default=None, description="Filter best seller products"),
@@ -79,9 +81,9 @@ async def get_products(
 async def get_admin_products(
     page: int = Query(default=1, ge=1),
     limit: int = Query(default=10, ge=1, le=100),
-    category: str | None = None,
-    room: str | None = None,
-    search: str | None = None,
+    category: str | None = Query(default=None, max_length=100),
+    room: str | None = Query(default=None, max_length=100),
+    search: str | None = Query(default=None, max_length=100),
     db: AsyncSession = Depends(get_db),
 ):
     params = ProductQueryParams(

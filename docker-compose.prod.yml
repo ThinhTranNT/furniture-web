@@ -1,21 +1,61 @@
+x-logging: &default-logging
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
-    image: postgres:15-alpine
+    image: postgres:18-alpine
     container_name: furniture_catalog_db
     restart: always
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_bootstrap_password
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required in .env}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets:
+      - postgres_bootstrap_password
+      - postgres_owner_password
+      - postgres_app_password
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data_v18:/var/lib/postgresql
+      - ./ops/postgres/init/10-app-roles.sh:/docker-entrypoint-initdb.d/10-app-roles.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - furniture_net
+      - data
+    logging: *default-logging
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      APP_ENV: "production"
+      DEBUG: "false"
+      DATABASE_HOST: db
+      DATABASE_PORT: 5432
+      DATABASE_USER: furniture_owner
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_owner_password
+      DATABASE_NAME: ${POSTGRES_DB:?POSTGRES_DB is required in .env}
+    secrets:
+      - postgres_owner_password
+    command: ["alembic", "upgrade", "head"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - data
+    logging: *default-logging
 
   backend:
     build:
@@ -29,19 +69,34 @@ services:
       DEBUG: "false"
       DATABASE_HOST: db
       DATABASE_PORT: 5432
-      DATABASE_USER: ${POSTGRES_USER:?POSTGRES_USER is required in .env}
-      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+      DATABASE_USER: furniture_app
+      DATABASE_PASSWORD_FILE: /run/secrets/postgres_app_password
       DATABASE_NAME: ${POSTGRES_DB:?POSTGRES_DB is required in .env}
       BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:?BACKEND_CORS_ORIGINS is required in .env}
-      ADMIN_API_KEY: ${ADMIN_API_KEY:?ADMIN_API_KEY is required in .env}
+      ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
       PRODUCT_MEDIA_DIR: "/media/cleaned"
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-https://media.goldenocean-interior.com}
+    secrets:
+      - postgres_app_password
+      - admin_api_key
     volumes:
       - ./media/cleaned:/media/cleaned:ro
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
-      - furniture_net
+      - edge
+      - data
+    logging: *default-logging
 
   frontend:
     build:
@@ -53,39 +108,62 @@ services:
     restart: always
     environment:
       INTERNAL_API_URL: "http://backend:8000"
-      ADMIN_API_KEY: ${ADMIN_API_KEY:?ADMIN_API_KEY is required in .env}
+      ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
       ADMIN_USERNAME: ${ADMIN_USERNAME:?ADMIN_USERNAME is required in .env}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required in .env}
+      ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+    secrets:
+      - admin_api_key
+      - admin_password
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     networks:
-      - furniture_net
+      - edge
+    logging: *default-logging
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.10-alpine
     container_name: furniture_catalog_caddy
     restart: always
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp" # HTTP/3 support
+      - "443:443/udp"
     environment:
       DOMAIN_NAME: ${DOMAIN_NAME:?DOMAIN_NAME is required in .env}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - frontend
       - backend
     networks:
-      - furniture_net
+      - edge
+    logging: *default-logging
 
 networks:
-  furniture_net:
-    driver: bridge
+  edge:
+  data:
+    internal: true
 
 volumes:
-  postgres_data:
+  postgres_data_v18:
   caddy_data:
   caddy_config:
+
+secrets:
+  postgres_bootstrap_password:
+    environment: POSTGRES_BOOTSTRAP_PASSWORD
+  postgres_owner_password:
+    environment: POSTGRES_OWNER_PASSWORD
+  postgres_app_password:
+    environment: POSTGRES_APP_PASSWORD
+  admin_api_key:
+    environment: ADMIN_API_KEY
+  admin_password:
+    environment: ADMIN_PASSWORD
