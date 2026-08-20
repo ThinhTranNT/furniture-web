@@ -6,7 +6,7 @@ x-logging: &default-logging
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18-alpine3.24
     container_name: furniture_catalog_db
     restart: unless-stopped
     environment:
@@ -74,6 +74,7 @@ services:
       BACKEND_CORS_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
       ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
       PRODUCT_MEDIA_DIR: "/media/cleaned"
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:8000}
     secrets:
       - postgres_app_password
       - admin_api_key
@@ -104,13 +105,14 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: "http://localhost:8000"
+        MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:8000}
     container_name: furniture_catalog_frontend
     restart: unless-stopped
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:8000"
       INTERNAL_API_URL: "http://backend:8000"
       ADMIN_API_KEY_FILE: /run/secrets/admin_api_key
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-catalog-admin}
       ADMIN_PASSWORD_FILE: /run/secrets/admin_password
     secrets:
       - admin_api_key
@@ -120,6 +122,11 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     security_opt:
       - no-new-privileges:true
     cap_drop:

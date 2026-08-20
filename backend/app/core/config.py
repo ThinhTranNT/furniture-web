@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     ADMIN_API_KEY: str = ""
     ADMIN_API_KEY_FILE: Optional[str] = None
     PRODUCT_MEDIA_DIR: str = ""
-    MEDIA_PUBLIC_BASE_URL: str = "https://media.goldenocean-interior.com"
+    MEDIA_PUBLIC_BASE_URL: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

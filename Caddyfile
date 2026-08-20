@@ -1,48 +1,48 @@
 # Domain chính và tự động redirect www.domain về domain chính
 {$DOMAIN_NAME}, www.{$DOMAIN_NAME} {
-    log
+	log
 
-    # Tự động điều hướng www.domain.com sang domain.com
-    @www header_regexp www Host ^www\.(.+)
-    handle @www {
-        redir https://{re.www.1}{uri} permanent
-    }
+	# Tự động điều hướng www.domain.com sang domain.com
+	@www header_regexp www Host ^www\.(.+)
+	handle @www {
+		redir https://{re.www.1}{uri} permanent
+	}
 
-    # Compress traffic
-    encode gzip zstd
+	# Compress traffic
+	encode gzip zstd
 
-    # Reject oversized JSON and Server Action payloads before proxying.
-    request_body {
-        max_size 2MB
-    }
+	# Reject oversized JSON and Server Action payloads before proxying.
+	request_body {
+		max_size 2MB
+	}
 
-    header {
-        -Server
-        -X-Powered-By
-        Strict-Transport-Security "max-age=31536000"
-        X-Content-Type-Options "nosniff"
-        X-Frame-Options "DENY"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        Permissions-Policy "camera=(), microphone=(), geolocation=()"
-        Content-Security-Policy-Report-Only "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https://images.unsplash.com https://static.wixstatic.com https://media.goldenocean-interior.com; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests"
-    }
+	header {
+		-Server
+		-X-Powered-By
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy-Report-Only "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https://images.unsplash.com https://static.wixstatic.com {$MEDIA_PUBLIC_BASE_URL}; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; upgrade-insecure-requests"
+	}
 
-    # Route cho Backend FastAPI Healthcheck
-    handle /health {
-        reverse_proxy backend:8000
-    }
+	# Route cho Backend FastAPI Healthcheck
+	handle /health {
+		reverse_proxy backend:8000
+	}
 
-    # Route cho Backend FastAPI (Giữ nguyên tiền tố /api/ khi proxy sang FastAPI)
-    handle /api/* {
-        reverse_proxy backend:8000
-    }
+	# Route cho Backend FastAPI (Giữ nguyên tiền tố /api/ khi proxy sang FastAPI)
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
 
-    handle /media/* {
-        redir https://media.goldenocean-interior.com{uri} permanent
-    }
+	handle /media/* {
+		redir {$MEDIA_PUBLIC_BASE_URL}{uri} permanent
+	}
 
-    # Route cho Frontend Next.js
-    handle {
-        reverse_proxy frontend:3000
-    }
+	# Route cho Frontend Next.js
+	handle {
+		reverse_proxy frontend:3000
+	}
 }

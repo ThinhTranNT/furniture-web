@@ -25,6 +25,7 @@ __pycache__/
 *.sqlite3
 backend/.translation-cache.json
 backend/backups/
+/backups/
 backend/.postgres-password
 
 /media/

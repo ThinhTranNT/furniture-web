@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node lib/admin-auth.test.mjs"
+    "test": "node lib/admin-auth.test.mjs && node next.config.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.378.0",

@@ -9,7 +9,7 @@ Chỉ dùng `docker-compose.prod.yml` trên VPS. File `docker-compose.yml` dành
 - Firewall chỉ mở SSH, `80/tcp` và `443/tcp`. PostgreSQL `5432`, frontend `3000` và backend `8000` không được public.
 - SSH dùng key; tắt đăng nhập root và mật khẩu sau khi xác nhận key hoạt động.
 
-Nếu dùng Cloudflare, bật proxy và tạo rate-limit/WAF rule tối thiểu cho `/admin*`, `/_next/*` Server Actions và `/api/*`. Caddy giới hạn body 2 MiB nhưng không thay thế rate limiting ở edge.
+Nếu dùng Cloudflare, bật proxy và tạo rate-limit/WAF rule cho các đường dẫn admin thực tế: `/vi/admin/*`, `/en/admin/*`, `/km/admin/*`; giới hạn riêng các request `POST`, `PATCH`, `DELETE` tới `/api/products*`. Server Actions gửi `POST` tới route trang admin, không chỉ tới `/_next/*`. Bắt đầu ở chế độ log/challenge, sau đó mới block khi đã chọn được ngưỡng phù hợp. Caddy giới hạn body 2 MiB nhưng không thay thế rate limiting ở edge.
 
 ## 2. Tạo cấu hình và secrets
 
@@ -25,6 +25,8 @@ openssl rand -base64 48
 ```
 
 Điền đủ `POSTGRES_BOOTSTRAP_PASSWORD`, `POSTGRES_OWNER_PASSWORD`, `POSTGRES_APP_PASSWORD`, `ADMIN_PASSWORD` và `ADMIN_API_KEY` trong `.env`. Không commit `.env`.
+
+`DOMAIN_NAME`, `BACKEND_CORS_ORIGINS` và `NEXT_PUBLIC_API_URL` phải cùng trỏ về domain chính. `MEDIA_PUBLIC_BASE_URL` phải là một origin HTTP(S) ở dạng chuẩn, không có dấu `/` cuối, path, query hoặc fragment. Production dùng media server ngoài VPS ứng dụng; thư mục `media/` bị Git ignore và không cần copy lên VPS này. Hãy sao lưu media server riêng.
 
 Kiểm tra cấu hình đã render, không in nội dung secrets ra log:
 
@@ -47,14 +49,42 @@ docker compose -f docker-compose.prod.yml up -d db
 docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
 ```
 
+Nếu chuyển dữ liệu từ backup, chỉ restore vào volume/database production vừa tạo và còn rỗng:
+
+```bash
+sh ops/postgres/verify-backup.sh backups/furniture.dump
+docker compose -f docker-compose.prod.yml up -d db
+docker compose -f docker-compose.prod.yml exec -T db sh -eu -c '
+  export PGPASSWORD="$(cat /run/secrets/postgres_owner_password)"
+  exec pg_restore --exit-on-error --no-owner --no-acl \
+    --username furniture_owner --dbname "$POSTGRES_DB"
+' < backups/furniture.dump
+docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+```
+
+Không chạy lệnh restore trên database đã có bảng/dữ liệu. `verify-backup.sh` chỉ dùng PostgreSQL tạm trong RAM và tự xóa container kiểm tra.
+
 Script `ops/postgres/init/10-app-roles.sh` tự tạo role khi volume được khởi tạo lần đầu. Nếu dùng volume đã tồn tại, sao lưu trước rồi chạy script một lần trong container DB và chạy migration. Không gắn trực tiếp data directory PostgreSQL 15 vào container PostgreSQL 18; dùng `pg_dump`/`pg_restore` để nâng phiên bản.
 
 ## 4. Khởi chạy
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml pull db
+docker compose -f docker-compose.prod.yml build --pull backend frontend caddy
+docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs --tail=100 backend frontend caddy
+```
+
+Image Caddy được build từ source `v2.11.4` bằng Go 1.26.6 và cập nhật `x/net`/gRPC vì image chính thức cùng phiên bản còn CVE đã có bản vá. Caddy chạy non-root với duy nhất capability `NET_BIND_SERVICE`. Khi image chính thức mới hơn đã sạch scanner, có thể bỏ Dockerfile tạm này và quay lại official image.
+
+Quét image trước khi mở traffic:
+
+```bash
+docker scout quickview simplefurnitureweb-frontend
+docker scout quickview simplefurnitureweb-backend
+docker scout quickview simplefurnitureweb-caddy:2.11.4-patched
+docker scout quickview postgres:18-alpine3.24
 ```
 
 Kiểm tra:
@@ -68,18 +98,19 @@ Response phải có HSTS, `nosniff`, Referrer-Policy và Permissions-Policy; kh�
 
 ## 5. Sao lưu và phục hồi
 
-Tạo backup định kỳ bằng `pg_dump --format=custom`, mã hóa và đẩy sang nơi lưu trữ ngoài VPS. Giữ ít nhất một bản theo ngày và một bản theo tuần. Ví dụ tạo dump thủ công:
+Tạo backup định kỳ bằng script dùng role `furniture_owner`, tự lấy đúng `$POSTGRES_DB`, bỏ owner/ACL cũ và kiểm tra archive trước khi hoàn tất:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump --username postgres --format=custom furniture_catalog > furniture_catalog.dump
+sh ops/postgres/backup.sh backups/furniture-$(date -u +%Y%m%dT%H%M%SZ).dump
+sh ops/postgres/verify-backup.sh backups/furniture-YYYYMMDDTHHMMSSZ.dump
 ```
 
-Kiểm tra phục hồi trên một database/container tạm trước khi go-live và định kỳ hằng tháng. Backup chưa được xem là hợp lệ nếu chưa thử restore.
+Mã hóa và đẩy backup sang nơi lưu trữ ngoài VPS. Giữ ít nhất một bản theo ngày và một bản theo tuần. Chạy restore test định kỳ hằng tháng; backup chưa được xem là hợp lệ nếu chưa thử restore.
 
 ## 6. Checklist trước khi mở traffic
 
 - `docker compose ... config --quiet` thành công và không có port `3000`, `8000`, `5432` public.
+- Frontend dùng Node.js LTS còn hỗ trợ; Caddy/PostgreSQL/base image đã được pull mới và quét lại bằng Docker Scout ngay trước deploy.
 - Migration chạy bằng `furniture_owner`; backend kết nối bằng `furniture_app`; role app có `rolsuper = false`.
 - Basic Auth sai bị từ chối; Server Action sai hoặc thiếu Authorization bị từ chối ngay trong action.
 - `ADMIN_API_KEY` frontend/backend khớp nhưng khác `ADMIN_PASSWORD`.

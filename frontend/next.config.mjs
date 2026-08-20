@@ -1,16 +1,27 @@
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
-const mediaUrl = 'https://media.goldenocean-interior.com';
+
+export function parseMediaOrigin(value) {
+  const origin = value || 'http://localhost:8000';
+  const url = new URL(origin);
+  if (!['http:', 'https:'].includes(url.protocol) || origin !== url.origin) {
+    throw new Error('MEDIA_PUBLIC_BASE_URL must be an HTTP(S) origin in canonical form without a trailing slash, path, query, or fragment');
+  }
+  return url;
+}
+
+const mediaUrl = parseMediaOrigin(process.env.MEDIA_PUBLIC_BASE_URL);
 
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+export const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
   async rewrites() {
-    return [{ source: "/media/products/:path*", destination: `${mediaUrl}/media/products/:path*` }];
+    return [{ source: "/media/products/:path*", destination: `${mediaUrl.origin}/media/products/:path*` }];
   },
   images: {
+    unoptimized: ['localhost', '127.0.0.1', '[::1]'].includes(mediaUrl.hostname),
     remotePatterns: [
       {
         protocol: "https",
@@ -21,8 +32,9 @@ const nextConfig = {
         hostname: "static.wixstatic.com",
       },
       {
-        protocol: "https",
-        hostname: "media.goldenocean-interior.com",
+        protocol: mediaUrl.protocol.slice(0, -1),
+        hostname: mediaUrl.hostname,
+        ...(mediaUrl.port ? { port: mediaUrl.port } : {}),
         pathname: "/media/products/**",
       },
     ],
