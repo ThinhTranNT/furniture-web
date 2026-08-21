@@ -5,6 +5,7 @@ __pycache__
 *.pyc
 .pytest_cache
 furniture_catalog.db
+backups
 tests
 scripts
 requirements-dev.txt

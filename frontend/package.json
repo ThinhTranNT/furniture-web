@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "tsc --noEmit --incremental false",
     "test": "node lib/admin-auth.test.mjs && node next.config.test.mjs"
   },
   "dependencies": {

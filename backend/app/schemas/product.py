@@ -147,6 +147,16 @@ class ProductUpdate(BaseModel):
 
     @model_validator(mode="after")
     def one_primary(self):
+        non_nullable = {
+            "price", "in_stock", "price_on_request", "is_new",
+            "is_featured", "is_best_seller", "rating",
+        }
+        cleared = sorted(
+            field for field in non_nullable
+            if field in self.model_fields_set and getattr(self, field) is None
+        )
+        if cleared:
+            raise ValueError(f"{', '.join(cleared)} must not be null")
         if self.images and sum(image.is_primary for image in self.images) > 1:
             raise ValueError("Only one image can be primary")
         vi = self.translations.get("vi") if self.translations else None

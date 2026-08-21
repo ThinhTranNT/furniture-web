@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -23,10 +22,6 @@ from urllib.request import Request, urlopen
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
-# This maintenance process never needs debug mode. Override the machine-level
-# DEBUG=release value so Settings can validate without changing application env.
-os.environ["DEBUG"] = "false"
-
 from sqlalchemy import select  # noqa: E402
 
 from app.core.config import settings  # noqa: E402

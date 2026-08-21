@@ -54,9 +54,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.APP_NAME,
-    openapi_url="/openapi.json" if settings.DEBUG else None,
-    docs_url="/docs" if settings.DEBUG else None,
-    redoc_url="/redoc" if settings.DEBUG else None,
+    openapi_url="/openapi.json" if settings.APP_DEBUG else None,
+    docs_url="/docs" if settings.APP_DEBUG else None,
+    redoc_url="/redoc" if settings.APP_DEBUG else None,
     lifespan=lifespan
 )
 
@@ -81,7 +81,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.url.path}: {exc}", exc_info=True)
 
     # Hide detailed exception message in production to prevent information disclosure
-    detail_msg = str(exc) if settings.DEBUG else "Internal Server Error"
+    detail_msg = str(exc) if settings.APP_DEBUG else "Internal Server Error"
 
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

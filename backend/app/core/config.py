@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     APP_NAME: str = "Furniture Catalog API"
     APP_ENV: str = "development"
-    DEBUG: bool = True
+    APP_DEBUG: bool = True
 
     DATABASE_HOST: str = "localhost"
     DATABASE_PORT: int = 5432

@@ -37,7 +37,7 @@ services:
       dockerfile: Dockerfile
     environment:
       APP_ENV: "production"
-      DEBUG: "false"
+      APP_DEBUG: "false"
       DATABASE_HOST: db
       DATABASE_PORT: 5432
       DATABASE_USER: furniture_owner
@@ -65,7 +65,7 @@ services:
     restart: unless-stopped
     environment:
       APP_ENV: "production"
-      DEBUG: "false"
+      APP_DEBUG: "false"
       DATABASE_HOST: db
       DATABASE_PORT: 5432
       DATABASE_USER: furniture_app

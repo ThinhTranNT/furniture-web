@@ -343,6 +343,20 @@ async def test_product_crud(client: AsyncClient, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_update_rejects_null_for_required_fields(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    product_id = await db_session.scalar(select(Product.id).where(Product.name == "Sofa Da Premium Milano"))
+
+    for field in ("price", "in_stock", "price_on_request", "is_new", "is_featured", "is_best_seller", "rating"):
+        response = await client.patch(
+            f"/api/products/{product_id}",
+            json={field: None},
+            headers={"X-Admin-Key": "test-key"},
+        )
+        assert response.status_code == 422, field
+
+
+@pytest.mark.asyncio
 async def test_product_create_adds_missing_vietnamese_translation(client: AsyncClient, monkeypatch):
     monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
     response = await client.post(

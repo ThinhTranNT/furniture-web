@@ -61,7 +61,8 @@ Frontend:
 ```bash
 cd frontend
 npm test
-npx tsc --noEmit --incremental false
+npm run lint
+npm run build
 npm audit --omit=dev
 ```
 
