@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { ProductListResponse, ProductQueryParams } from "@/types/product";
-import { getProducts } from "@/lib/api";
+import { ProductListResponse } from "@/types/product";
 import ProductGrid from "@/components/ProductGrid";
 import ProductFilters from "@/components/ProductFilters";
 import ProductTabs, { TabType } from "@/components/ProductTabs";
@@ -11,32 +10,22 @@ import Pagination from "@/components/Pagination";
 import ProductSkeleton from "@/components/ProductSkeleton";
 import EmptyState from "@/components/EmptyState";
 import ErrorState from "@/components/ErrorState";
+import { MAX_TEXT } from "@/lib/catalog-params.mjs";
 import { CATEGORIES } from "@/lib/constants";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
-interface ProductsClientProps {
-  initialData?: ProductListResponse | null;
-  initialParams: ProductQueryParams;
-}
-
-export default function ProductsClient({
-  initialData,
-  initialParams,
-}: ProductsClientProps) {
+export default function ProductsClient({ data }: { data: ProductListResponse | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const locale = useLocale();
+  // The server page loads the products for every address; this tracks that load.
+  const [loading, startLoading] = useTransition();
 
   const tProduct = useTranslations("product");
   const tFilters = useTranslations("filters");
   const tCat = useTranslations("categories");
   const tRooms = useTranslations("rooms");
   const tSub = useTranslations("sub_categories");
-
-  const [data, setData] = useState<ProductListResponse | null>(initialData || null);
-  const [loading, setLoading] = useState(!initialData);
-  const [error, setError] = useState<string | null>(null);
 
   // Compute current active tab from query params
   const getActiveTabFromParams = (): TabType => {
@@ -62,53 +51,8 @@ export default function ProductsClient({
 
     const search = current.toString();
     const query = search ? `?${search}` : "";
-    router.push(`${pathname}${query}`, { scroll: false });
+    startLoading(() => router.push(`${pathname}${query}`, { scroll: false }));
   };
-
-  // Fetch data whenever URL searchParams change
-  useEffect(() => {
-    let isMounted = true;
-    const fetchCatalog = async () => {
-      setLoading(true);
-      setError(null);
-
-      const queryParams: ProductQueryParams = {
-        page: Number(searchParams.get("page")) || 1,
-        limit: Number(searchParams.get("limit")) || 12,
-        category: searchParams.get("category") || undefined,
-        room: searchParams.get("room") || undefined,
-        sub_category: searchParams.get("sub_category") || undefined,
-        search: searchParams.get("search") || undefined,
-        sort: (searchParams.get("sort") as any) || undefined,
-        featured: searchParams.get("featured") === "true" ? true : undefined,
-        new_arrival: searchParams.get("new_arrival") === "true" ? true : undefined,
-        best_seller: searchParams.get("best_seller") === "true" ? true : undefined,
-        in_stock: searchParams.get("in_stock") === "true" ? true : undefined,
-        locale: locale === "en" || locale === "km" ? locale : "vi",
-      };
-
-      try {
-        const res = await getProducts(queryParams);
-        if (isMounted) {
-          setData(res);
-        }
-      } catch (err: any) {
-        if (isMounted) {
-          setError(err.message || "Failed to load product catalog");
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchCatalog();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [locale, searchParams]);
 
   // Tab change handler
   const handleTabChange = (tab: TabType) => {
@@ -151,7 +95,7 @@ export default function ProductsClient({
 
   // Reset all filters
   const handleResetFilters = () => {
-    router.push(pathname, { scroll: false });
+    startLoading(() => router.push(pathname, { scroll: false }));
   };
 
   // Active filter breadcrumb header calculation
@@ -224,8 +168,12 @@ export default function ProductsClient({
           className="relative w-full md:w-80"
         >
           <input
+            // Remount when the address changes so "clear filters" also empties the box.
+            key={searchParams.get("search") || ""}
             type="text"
             name="search"
+            maxLength={MAX_TEXT}
+            aria-label={tFilters("search_placeholder")}
             defaultValue={searchParams.get("search") || ""}
             placeholder={tFilters("search_placeholder")}
             className="w-full pl-9 pr-20 py-2.5 bg-neutral-50 hover:bg-neutral-100/80 focus:bg-white border border-neutral-200 focus:border-neutral-900 rounded-xl text-xs font-medium text-neutral-900 placeholder:text-neutral-400 outline-none transition-all shadow-sm"
@@ -277,9 +225,9 @@ export default function ProductsClient({
       {/* Dynamic Content States */}
       {loading ? (
         <ProductSkeleton count={12} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={() => router.refresh()} />
-      ) : !data || data.items.length === 0 ? (
+      ) : !data ? (
+        <ErrorState onRetry={() => startLoading(() => router.refresh())} />
+      ) : data.items.length === 0 ? (
         <EmptyState onResetFilters={handleResetFilters} />
       ) : (
         <div className="space-y-10">

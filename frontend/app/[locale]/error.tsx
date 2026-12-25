@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 
 export default function Error({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
@@ -16,7 +15,7 @@ export default function Error({
       <div className="space-y-2">
         <h2 className="text-3xl font-light text-neutral-900">{t("title")}</h2>
         <p className="text-sm text-neutral-500 font-light max-w-md mx-auto">
-          {error.message || t("subtitle")}
+          {t("subtitle")}
         </p>
       </div>
       <button

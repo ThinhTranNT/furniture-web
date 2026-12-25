@@ -4,10 +4,16 @@ export const locales = ['vi', 'en', 'km'] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'vi';
 
-export default getRequestConfig(async ({ locale }) => {
-  const targetLocale = locales.includes(locale as any) ? (locale as string) : defaultLocale;
+export function isLocale(value: unknown): value is Locale {
+  return locales.includes(value as Locale);
+}
+
+export default getRequestConfig(async ({ requestLocale }) => {
+  // The language of the page being viewed, or the one passed explicitly to getTranslations().
+  const requested = await requestLocale;
+  const locale = isLocale(requested) ? requested : defaultLocale;
   return {
-    locale: targetLocale,
-    messages: (await import(`../locales/${targetLocale}.json`)).default
+    locale,
+    messages: (await import(`../locales/${locale}.json`)).default
   };
 });
