@@ -358,11 +358,14 @@ class ProductService:
         # Calculate pagination total_pages
         total_pages = math.ceil(total_items / params.limit) if total_items > 0 else 1
 
-        # Sorting logic
+        # Sorting logic. The id tie-breaker keeps equal rows from repeating or vanishing between
+        # pages; products shown as "contact us" go last so their position reveals no hidden price.
+        no_public_price = case((or_(Product.price_on_request, Product.price == 0), 1), else_=0)
+        public_price = case((Product.price_on_request, 0), else_=Product.price)
         if params.sort == "price_asc":
-            stmt = stmt.order_by(asc(Product.price))
+            stmt = stmt.order_by(no_public_price, asc(public_price), desc(Product.id))
         elif params.sort == "price_desc":
-            stmt = stmt.order_by(desc(Product.price))
+            stmt = stmt.order_by(no_public_price, desc(public_price), desc(Product.id))
         elif params.sort == "name":
             fallback_order = case(
                 {
@@ -383,7 +386,7 @@ class ProductService:
                 .limit(1)
                 .scalar_subquery()
             )
-            stmt = stmt.order_by(asc(localized_name))
+            stmt = stmt.order_by(asc(localized_name), desc(Product.id))
         else:
             # Default sorting: newest products first
             stmt = stmt.order_by(desc(Product.created_at), desc(Product.id))

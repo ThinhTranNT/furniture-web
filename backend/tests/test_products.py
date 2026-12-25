@@ -642,3 +642,25 @@ async def test_search_without_accents_by_words_and_by_sku(client: AsyncClient, m
         assert await names(search) == {"Ghế gỗ sồi"}, search
     assert "Tủ bán chạy" in await names("ban chay")
     assert "Tủ bán chạy" not in await names("bàn")
+
+
+@pytest.mark.asyncio
+async def test_price_sort_pages_are_complete_and_hide_private_prices(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    for number in range(12):
+        await _create(client, f"tie-{number}", sub_category="tie", price=50)
+    hidden = [
+        (await _create(client, "por-1", sub_category="tie", price=1, price_on_request=True))["id"],
+        (await _create(client, "por-2", sub_category="tie", price=99, price_on_request=True))["id"],
+        (await _create(client, "zero", sub_category="tie", price=0))["id"],
+    ]
+    for sort in ("price_asc", "price_desc", "name"):
+        ids = []
+        for page in range(1, 6):
+            response = await client.get(
+                "/api/products", params={"sub_category": "tie", "sort": sort, "limit": 3, "page": page}
+            )
+            ids += [item["id"] for item in response.json()["items"]]
+        assert len(ids) == len(set(ids)) == 15
+        if sort != "name":
+            assert ids[-3:] == sorted(hidden, reverse=True)
