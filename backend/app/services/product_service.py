@@ -1,4 +1,5 @@
 import math
+import unicodedata
 from typing import Tuple, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -18,6 +19,22 @@ from app.schemas.product import (
     ProductTranslationInput,
     ProductUpdate,
 )
+
+# Vietnamese letters and the plain letters people type without a Vietnamese keyboard.
+# PostgreSQL translate() needs no extension or migration, unlike unaccent().
+_ACCENTED = "".join(
+    letter + letter.upper()
+    for letter in "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ"
+)
+_PLAIN = "".join(
+    "d" if letter in "đĐ" else unicodedata.normalize("NFD", letter)[0].lower()
+    for letter in _ACCENTED
+)
+
+
+def fold_accents(value: str) -> str:
+    return value.lower().translate(str.maketrans(_ACCENTED, _PLAIN))
+
 
 class ProductService:
     @staticmethod
@@ -288,22 +305,34 @@ class ProductService:
 
         # Filtering by search (name or description)
         if params.search:
-            search_term = params.search.strip()
+            # Every word must match, in any order. Text pasted from macOS can be decomposed (NFD).
+            words = unicodedata.normalize("NFC", params.search).replace("\x00", "").split()
             search_languages = (
                 LANGUAGE_FALLBACKS
                 if params.search_all_languages
                 else LANGUAGE_FALLBACKS[params.locale]
             )
-            search_conditions = [
-                ProductTranslation.language_code.in_(search_languages),
-                or_(
-                    ProductTranslation.name.icontains(search_term, autoescape=True),
-                    ProductTranslation.description.icontains(search_term, autoescape=True),
-                ),
-            ]
-            search_filter = Product.translations.any(and_(*search_conditions))
-            stmt = stmt.where(search_filter)
-            count_stmt = count_stmt.where(search_filter)
+            for word in words:
+                matches = [
+                    ProductTranslation.name.icontains(word, autoescape=True),
+                    ProductTranslation.description.icontains(word, autoescape=True),
+                ]
+                # "ghe" also finds "ghế", but "bàn" must not find "bán". Names only:
+                # folded descriptions match almost anything ("ban" would find "bạn").
+                if fold_accents(word) == word.lower():
+                    matches.append(
+                        func.translate(func.lower(ProductTranslation.name), _ACCENTED, _PLAIN)
+                        .contains(word.lower(), autoescape=True)
+                    )
+                search_filter = or_(
+                    Product.sku.icontains(word, autoescape=True),
+                    Product.translations.any(and_(
+                        ProductTranslation.language_code.in_(search_languages),
+                        or_(*matches),
+                    )),
+                )
+                stmt = stmt.where(search_filter)
+                count_stmt = count_stmt.where(search_filter)
 
         # Filtering by flags
         if params.featured is not None:

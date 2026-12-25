@@ -1,5 +1,7 @@
 import logging
 from typing import AsyncGenerator
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 
@@ -16,6 +18,15 @@ engine = create_async_engine(
     future=True,
     pool_pre_ping=True
 )
+
+@event.listens_for(Engine, "connect")
+def add_sqlite_translate(dbapi_connection, _record):
+    """Give the SQLite development/test database PostgreSQL's translate()."""
+    if "sqlite" in type(dbapi_connection).__module__:
+        dbapi_connection.create_function(
+            "translate", 3,
+            lambda value, source, target: None if value is None else value.translate(str.maketrans(source, target)),
+        )
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

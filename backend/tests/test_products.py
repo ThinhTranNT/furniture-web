@@ -615,3 +615,30 @@ async def test_product_write_validation_is_atomic(client: AsyncClient, monkeypat
         {"image_url": "https://example.com/b.jpg", "is_primary": True},
     ]
     assert (await client.post("/api/products", json=payload, headers=headers)).status_code == 422
+
+
+async def _create(client, slug, **fields):
+    response = await client.post(
+        "/api/products",
+        headers={"X-Admin-Key": "test-key"},
+        json={"name": slug, "slug": slug, "price": 100, **fields},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+@pytest.mark.asyncio
+async def test_search_without_accents_by_words_and_by_sku(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    await _create(client, "ghe", name="Ghế gỗ sồi", sku="GH-77")
+    await _create(client, "ban-cu", name="Tủ bán chạy")
+
+    async def names(search):
+        response = await client.get("/api/products", params={"search": search})
+        assert response.status_code == 200
+        return {item["name"] for item in response.json()["items"]}
+
+    for search in ("ghế", "ghe go", "Ghế sồi", "soi ghe", "gh-77", "ghe\u0302\u0301", "ghế\x00"):
+        assert await names(search) == {"Ghế gỗ sồi"}, search
+    assert "Tủ bán chạy" in await names("ban chay")
+    assert "Tủ bán chạy" not in await names("bàn")
