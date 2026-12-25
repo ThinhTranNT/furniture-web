@@ -17,6 +17,9 @@ const mediaUrl = parseMediaOrigin(process.env.MEDIA_PUBLIC_BASE_URL);
 export const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // sharp loads its image library at run time, so the build cannot see it needs copying.
+  // Without it the server silently sends every photo at full size.
+  outputFileTracingIncludes: { "/*": ["./node_modules/@img/**/*"] },
   async rewrites() {
     return [{ source: "/media/products/:path*", destination: `${mediaUrl.origin}/media/products/:path*` }];
   },
