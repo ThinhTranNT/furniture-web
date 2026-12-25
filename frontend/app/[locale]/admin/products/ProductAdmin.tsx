@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { formatUSD } from '@/lib/format';
 import { Category, Product, ProductListResponse, Room } from '@/types/product';
-import { loadProducts, removeProduct, saveProduct } from './actions';
+import { ActionResult, loadProducts, removeProduct, saveProduct } from './actions';
 import ProductForm from './ProductForm';
 
 export default function ProductAdmin({
@@ -23,6 +23,7 @@ export default function ProductAdmin({
   const [category, setCategory] = useState('');
   const [room, setRoom] = useState('');
   const [message, setMessage] = useState('');
+  const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function reload(page = 1, query = search, categorySlug = category, roomSlug = room) {
@@ -35,12 +36,28 @@ export default function ProductAdmin({
     }
   }
 
+  function openForm(product: Product | 'new') {
+    setFormError('');
+    setEditing(product);
+  }
+
+  /** Runs one server action; a dropped connection or expired login must not leave the page locked. */
+  async function run(action: () => Promise<ActionResult>): Promise<ActionResult> {
+    setBusy(true);
+    try {
+      return await action();
+    } catch {
+      return { ok: false, error: 'Không kết nối được tới máy chủ. Hãy kiểm tra mạng rồi thử lại.' };
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(payload: unknown) {
     const isNew = editing === 'new';
-    setBusy(true);
-    const result = await saveProduct(payload, isNew ? undefined : editing?.id);
-    setBusy(false);
-    if (!result.ok) return setMessage(result.error);
+    setFormError('');
+    const result = await run(() => saveProduct(payload, isNew ? undefined : (editing as Product).id));
+    if (!result.ok) return setFormError(result.error);
     setEditing(null);
     setMessage(isNew ? 'Đã thêm sản phẩm.' : 'Đã cập nhật sản phẩm.');
     await reload(isNew ? 1 : data.page);
@@ -48,9 +65,7 @@ export default function ProductAdmin({
 
   async function remove(product: Product) {
     if (!window.confirm(`Xóa “${product.name}”? Thao tác này không thể hoàn tác.`)) return;
-    setBusy(true);
-    const result = await removeProduct(product.id);
-    setBusy(false);
+    const result = await run(() => removeProduct(product.id));
     if (!result.ok) return setMessage(result.error);
     setMessage('Đã xóa sản phẩm.');
     await reload(data.items.length === 1 && data.page > 1 ? data.page - 1 : data.page);
@@ -64,14 +79,14 @@ export default function ProductAdmin({
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-brand-600">Quản trị catalog</p>
           <h1 className="text-3xl font-bold tracking-tight">Sản phẩm</h1>
           <p className="mt-1 text-sm text-neutral-500">{data.total_items.toLocaleString('vi-VN')} sản phẩm · {categories.length} danh mục · {rooms.length} phòng</p>
         </div>
-        <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50" disabled={busy} onClick={() => setEditing('new')}>
+        <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:opacity-50" disabled={busy} onClick={() => openForm('new')}>
           <Plus className="h-4 w-4" /> Thêm sản phẩm
         </button>
       </header>
@@ -82,7 +97,7 @@ export default function ProductAdmin({
         <label className="relative">
           <span className="sr-only">Tìm sản phẩm</span>
           <Search className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
-          <input className="w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm outline-none focus:border-neutral-700" placeholder="Tên hoặc mô tả sản phẩm" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <input className="w-full rounded-xl border py-2.5 pl-9 pr-3 text-sm outline-none focus:border-neutral-700" placeholder="Tên, mô tả hoặc SKU" maxLength={100} value={search} onChange={(event) => setSearch(event.target.value)} />
         </label>
         <label><span className="sr-only">Danh mục</span><select className="w-full rounded-xl border px-3 py-2.5 text-sm" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">Tất cả danh mục</option>{categories.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>
         <label><span className="sr-only">Phòng</span><select className="w-full rounded-xl border px-3 py-2.5 text-sm" value={room} onChange={(event) => setRoom(event.target.value)}><option value="">Tất cả phòng</option>{rooms.map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>
@@ -110,7 +125,7 @@ export default function ProductAdmin({
                   <td className="px-4 py-3"><span className="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-medium">{product.category_name || 'Chưa gán'}</span></td>
                   <td className="whitespace-nowrap px-4 py-3 font-semibold">{formatUSD(product.price)}</td>
                   <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${product.in_stock ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-500'}`}>{product.in_stock ? 'Còn hàng' : 'Hết hàng'}</span></td>
-                  <td className="px-4 py-3"><div className="flex justify-end gap-2"><button className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50" disabled={busy} onClick={() => setEditing(product)}><Pencil className="h-3.5 w-3.5" /> Sửa</button><button className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50" disabled={busy} onClick={() => remove(product)}><Trash2 className="h-3.5 w-3.5" /> Xóa</button></div></td>
+                  <td className="px-4 py-3"><div className="flex justify-end gap-2"><button className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50" disabled={busy} onClick={() => openForm(product)}><Pencil className="h-3.5 w-3.5" /> Sửa</button><button className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50" disabled={busy} onClick={() => remove(product)}><Trash2 className="h-3.5 w-3.5" /> Xóa</button></div></td>
                 </tr>
               ))}
             </tbody>
@@ -125,7 +140,7 @@ export default function ProductAdmin({
         <button className="rounded-xl border bg-white px-4 py-2 disabled:opacity-40" disabled={busy || data.page >= data.total_pages} onClick={() => reload(data.page + 1)}>Sau →</button>
       </nav>
 
-      {editing && <ProductForm product={editing === 'new' ? undefined : editing} categories={categories} rooms={rooms} busy={busy} onCancel={() => setEditing(null)} onSave={save} />}
-    </main>
+      {editing && <ProductForm product={editing === 'new' ? undefined : editing} categories={categories} rooms={rooms} busy={busy} error={formError} onCancel={() => setEditing(null)} onSave={save} />}
+    </div>
   );
 }

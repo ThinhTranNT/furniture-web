@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { SUB_CATEGORIES } from '@/lib/constants';
+import { EXTERNAL_IMAGE_HOSTS, isDisplayableImage } from '@/lib/image-hosts.mjs';
 import { Category, LanguageCode, Product, ProductTranslation, Room } from '@/types/product';
 
 const LANGUAGES: { code: LanguageCode; label: string }[] = [
@@ -16,6 +17,7 @@ export default function ProductForm({
   categories,
   rooms,
   busy,
+  error,
   onCancel,
   onSave,
 }: {
@@ -23,18 +25,45 @@ export default function ProductForm({
   categories: Category[];
   rooms: Room[];
   busy: boolean;
+  error: string;
   onCancel: () => void;
   onSave: (value: unknown) => void;
 }) {
   const [roomIds, setRoomIds] = useState(product?.rooms.map((room) => room.id) || []);
-  const [imageUrls, setImageUrls] = useState(product?.images.map((image) => image.image_url).join('\n') || '');
+  const [imageUrls, setImageUrls] = useState(
+    // The first line is the cover, so list the current cover first.
+    [...(product?.images || [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((image) => image.image_url).join('\n'),
+  );
   const [categoryId, setCategoryId] = useState(product?.category_id ? String(product.category_id) : '');
   const [subCategory, setSubCategory] = useState(product?.sub_category || '');
   const categorySlug = categories.find((category) => String(category.id) === categoryId)?.slug;
   const subCategories = SUB_CATEGORIES.filter((item) => item.category === categorySlug);
+  // Keep a stored value this list does not know; otherwise saving would silently erase it.
+  if (subCategory && !subCategories.some((item) => item.slug === subCategory)) {
+    subCategories.push({ slug: subCategory, label: subCategory, category: categorySlug || '' });
+  }
+  const variantCount = Array.isArray(product?.specs?.variants) ? product.specs.variants.length : 0;
+  const [imageError, setImageError] = useState('');
+  const dialog = useRef<HTMLDialogElement>(null);
+  const changed = useRef(false);
+
+  // A modal <dialog> keeps keyboard focus inside the form and handles Escape.
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+
+  function requestClose() {
+    if (busy || (changed.current && !window.confirm('Bỏ các thay đổi chưa lưu?'))) return;
+    onCancel();
+  }
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const urls = imageUrls.split('\n').map((url) => url.trim()).filter(Boolean);
+    const known = product?.images.map((image) => image.image_url) || [];
+    const hidden = urls.find((url) => !known.includes(url) && !isDisplayableImage(url, process.env.NEXT_PUBLIC_MEDIA_ORIGIN));
+    setImageError(hidden ? `Website không hiển thị được ảnh này: ${hidden}. Chỉ dùng ảnh từ máy chủ media của shop (/media/products/...) hoặc ${EXTERNAL_IMAGE_HOSTS.join(', ')}.` : '');
+    if (hidden) return;
     const form = new FormData(event.currentTarget);
     const specs = { ...(product?.specs || {}) };
     delete specs['Bảo hành'];
@@ -78,7 +107,7 @@ export default function ProductForm({
       rating: Number(form.get('rating')),
       specs,
       translations,
-      images: imageUrls.split('\n').map((url) => url.trim()).filter(Boolean).map((image_url, index) => ({
+      images: urls.map((image_url, index) => ({
         image_url,
         is_primary: index === 0,
         display_order: index,
@@ -93,14 +122,14 @@ export default function ProductForm({
 
   const inputClass = 'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200';
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="product-form-title">
-      <form onSubmit={submit} className="mx-auto my-4 max-w-5xl overflow-hidden rounded-2xl bg-neutral-50 shadow-2xl">
+    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); requestClose(); }} onClose={onCancel} className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm" aria-labelledby="product-form-title">
+      <form onSubmit={submit} onChange={() => { changed.current = true; }} className="mx-auto my-4 max-w-5xl overflow-hidden rounded-2xl bg-neutral-50 shadow-2xl">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Sản phẩm</p>
             <h2 id="product-form-title" className="text-xl font-bold">{product ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h2>
           </div>
-          <button type="button" onClick={onCancel} className="rounded-full p-2 hover:bg-neutral-100" aria-label="Đóng"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={requestClose} disabled={busy} className="rounded-full p-2 hover:bg-neutral-100" aria-label="Đóng"><X className="h-5 w-5" /></button>
         </header>
 
         <div className="grid gap-6 p-6 lg:grid-cols-2">
@@ -114,6 +143,7 @@ export default function ProductForm({
               <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế (USD)<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
               <label className="grid gap-1.5 text-sm font-medium">Giá trước giảm (USD)<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /><span className="text-xs font-normal text-neutral-400">Chỉ nhập khi sản phẩm đang giảm giá</span></label>
             </div>
+            {variantCount > 0 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Sản phẩm có {variantCount} tùy chọn với giá riêng. Đổi giá ở đây không đổi giá các tùy chọn đó.</p>}
           </section>
 
           <section className="grid content-start gap-4 rounded-2xl border bg-white p-5">
@@ -164,11 +194,12 @@ export default function ProductForm({
           </section>
         </div>
 
-        <footer className="sticky bottom-0 flex justify-end gap-3 border-t bg-white px-6 py-4">
-          <button type="button" disabled={busy} onClick={onCancel} className="rounded-xl border px-4 py-2.5 text-sm font-medium">Hủy</button>
+        <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t bg-white px-6 py-4">
+          {(imageError || error) && <p role="alert" className="min-w-0 flex-1 basis-60 text-sm font-medium text-red-700 [overflow-wrap:anywhere]">{imageError || error}</p>}
+          <button type="button" disabled={busy} onClick={requestClose} className="rounded-xl border px-4 py-2.5 text-sm font-medium">Hủy</button>
           <button disabled={busy} className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Đang lưu…' : 'Lưu sản phẩm'}</button>
         </footer>
       </form>
-    </div>
+    </dialog>
   );
 }

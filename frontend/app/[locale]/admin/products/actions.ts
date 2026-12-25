@@ -2,6 +2,7 @@
 
 import { ProductListResponse, ProductQueryParams } from '@/types/product';
 import { headers } from 'next/headers';
+import { describeError } from '@/lib/admin-errors.mjs';
 import { readSecret, requireAdmin } from '@/lib/admin-auth.mjs';
 
 const base = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://backend:8000';
@@ -43,10 +44,7 @@ async function write(path: string, method: string, body?: unknown): Promise<Acti
     if (response.ok) return { ok: true };
 
     const data = await response.json().catch(() => null);
-    return {
-      ok: false,
-      error: typeof data?.detail === 'string' ? data.detail : `Yêu cầu thất bại (${response.status}).`,
-    };
+    return { ok: false, error: describeError(response.status, data) };
   } catch {
     return { ok: false, error: 'Không thể kết nối tới backend.' };
   }
