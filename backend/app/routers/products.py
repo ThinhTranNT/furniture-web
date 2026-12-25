@@ -16,7 +16,7 @@ from app.schemas.product import (
     ProductUpdate,
 )
 from app.core.auth import require_admin_key
-from app.services.product_service import ProductService
+from app.services.product_service import InTrashError, ProductService
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
 
@@ -24,6 +24,11 @@ ProductId = Annotated[int, Path(le=MAX_ID)]
 MAX_PAGE = 1_000_000
 
 def service_error(exc):
+    if isinstance(exc, InTrashError):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "in_trash", "message": str(exc), "products": exc.products},
+        ) from exc
     if isinstance(exc, IntegrityError):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -88,6 +93,7 @@ async def get_admin_products(
     category: str | None = Query(default=None, max_length=100),
     room: str | None = Query(default=None, max_length=100),
     search: str | None = Query(default=None, max_length=100),
+    show: Literal["current", "visible", "hidden", "trash"] = Query(default="current", alias="status"),
     db: AsyncSession = Depends(get_db),
 ):
     params = ProductQueryParams(
@@ -97,6 +103,7 @@ async def get_admin_products(
         room=room,
         search=search,
         search_all_languages=True,
+        status=show,
     )
     products, total_items, total_pages = await ProductService.get_products(db, params)
     return ProductAdminListResponse(
@@ -125,7 +132,7 @@ async def get_product_by_id(
 @router.post("", response_model=ProductAdminResponse, dependencies=[Depends(require_admin_key)], status_code=201)
 async def create_product(data: ProductCreate, db: AsyncSession = Depends(get_db)):
     try: return ProductAdminResponse.from_orm_model(await ProductService.create_product(db, data))
-    except (IntegrityError, ValueError) as exc: service_error(exc)
+    except (IntegrityError, InTrashError, ValueError) as exc: service_error(exc)
 
 @router.patch("/{product_id}", response_model=ProductAdminResponse, dependencies=[Depends(require_admin_key)])
 async def update_product(product_id: ProductId, data: ProductUpdate, db: AsyncSession = Depends(get_db)):
@@ -133,8 +140,8 @@ async def update_product(product_id: ProductId, data: ProductUpdate, db: AsyncSe
         product = await ProductService.update_product(db, product_id, data)
         if not product: raise HTTPException(status_code=404, detail="Product not found")
         return ProductAdminResponse.from_orm_model(product)
-    except (IntegrityError, ValueError) as exc: service_error(exc)
+    except (IntegrityError, InTrashError, ValueError) as exc: service_error(exc)
 
-@router.delete("/{product_id}", status_code=204, dependencies=[Depends(require_admin_key)])
+@router.delete("/{product_id}", status_code=204, dependencies=[Depends(require_admin_key)], summary="Move a product to the trash")
 async def delete_product(product_id: ProductId, db: AsyncSession = Depends(get_db)):
-    if not await ProductService.delete_product(db, product_id): raise HTTPException(status_code=404, detail="Product not found")
+    if not await ProductService.trash_product(db, product_id): raise HTTPException(status_code=404, detail="Product not found")

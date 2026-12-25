@@ -1,7 +1,7 @@
 from decimal import Decimal
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, List, Dict, Any
-from sqlalchemy import String, Text, Numeric, Boolean, Float, DateTime, Integer, ForeignKey
+from sqlalchemy import String, Text, Numeric, Boolean, Float, DateTime, Integer, ForeignKey, false
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -38,6 +38,9 @@ class Product(Base):
     is_new: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     is_best_seller: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    # Neither kind is shown to visitors; app/models/product_scope.py applies that to every query.
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    trashed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
     rating: Mapped[float] = mapped_column(Float, default=5.0, nullable=False)
 
     dimensions: Mapped[str | None] = mapped_column(String(255), nullable=True)

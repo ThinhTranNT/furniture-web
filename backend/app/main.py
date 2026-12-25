@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine, Base, get_db
-from app.routers import products_router, products_excel_router, product_photos_router, categories_router, rooms_router, contact_clicks_router
+from app.routers import products_router, products_bulk_router, products_excel_router, product_photos_router, categories_router, rooms_router, contact_clicks_router
 from app.seed import seed_database
 
 # Register SQLite dialect fallbacks for in-memory / local dev
@@ -105,6 +105,7 @@ async def readiness_check(db: AsyncSession = Depends(get_db)):
 
 # Include routers
 app.include_router(products_router)
+app.include_router(products_bulk_router)
 app.include_router(products_excel_router)
 app.include_router(product_photos_router)
 app.include_router(categories_router)

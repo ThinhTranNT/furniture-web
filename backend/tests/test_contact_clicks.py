@@ -78,8 +78,8 @@ async def test_counts_by_product_channel_language_and_ranks(client, db_session, 
         (b, today, "whatsapp", "vi", 2),
     ]
     assert (await report(client))["items"] == [
-        {"product_id": b, "name": "Ghế b", "sku": "SKU-b", "whatsapp": 3, "telegram": 1, "zalo": 0, "total": 4},
-        {"product_id": a, "name": "Ghế a", "sku": "SKU-a", "whatsapp": 0, "telegram": 0, "zalo": 1, "total": 1},
+        {"product_id": b, "name": "Ghế b", "sku": "SKU-b", "is_hidden": False, "whatsapp": 3, "telegram": 1, "zalo": 0, "total": 4},
+        {"product_id": a, "name": "Ghế a", "sku": "SKU-a", "is_hidden": False, "whatsapp": 0, "telegram": 0, "zalo": 1, "total": 1},
     ]
 
 

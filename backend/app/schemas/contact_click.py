@@ -18,6 +18,7 @@ class ContactClickRow(BaseModel):
     product_id: int
     name: str
     sku: str | None
+    is_hidden: bool
     whatsapp: int
     telegram: int
     zalo: int

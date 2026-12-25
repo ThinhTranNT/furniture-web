@@ -360,6 +360,7 @@ async def test_template_example_is_never_imported(client, ids):
 
 
 async def test_delete_only_what_the_file_names(client, db_session, ids):
+    before = await dump(db_session)
     content = xlsx({"id": ids[0]}, {"sku": "00123", "price": "bỏ qua"}, {"sku": "GONE"}, {"id": 999999})
     shown = await preview(client, content, "delete")
     assert (shown["counts"]["delete"], shown["counts"]["not_found"], shown["total_products"]) == (2, 2, 3)
@@ -370,8 +371,10 @@ async def test_delete_only_what_the_file_names(client, db_session, ids):
 
     assert (await apply(client, content, shown["fingerprint"], "delete")).json()["delete"] == 2
     left = await dump(db_session)
-    assert [row["id"] for row in left["products"]] == [ids[2]]
-    assert {row["product_id"] for name in ("product_translations", "product_images", "product_rooms") for row in left[name]} == {ids[2]}
+    assert {row["id"] for row in left["products"] if row["trashed_at"]} == set(ids[:2])
+    assert {name: left[name] for name in left if name != "products"} == {name: before[name] for name in left if name != "products"}
+    again = await preview(client, content, "delete")
+    assert again["counts"]["delete"] == 0 and [item["value"] for item in again["not_found"]][:2] == [f"{ids[0]}, đã ở Thùng rác", "00123, đã ở Thùng rác"]
     assert (await apply(client, content, shown["fingerprint"], "delete")).status_code == 409
 
 
@@ -389,6 +392,60 @@ async def test_delete_errors(client, db_session, ids):
 async def test_import_never_deletes_missing_products(client, db_session, ids):
     await run(client, xlsx({"id": ids[0], "price": 3}))
     assert len((await dump(db_session))["products"]) == 3
+
+
+async def test_trashed_products_block_an_import_and_are_offered_back(client, db_session, ids):
+    assert (await client.delete(f"/api/products/{ids[1]}", headers=KEY)).status_code == 204
+    before = await dump(db_session)
+    for row, text in (
+        ({"id": ids[1], "price": 5}, "ID này đang thuộc sản phẩm “Bàn Ăn Gỗ Sồi Oak”"),
+        ({"sku": "00123", "price": 5}, "SKU này đang thuộc"),
+        ({"sku": "00123", "name_vi": "Mới", "price": 5}, "SKU này đang thuộc"),
+        ({"id": ids[2], "sku": "00123"}, "SKU “00123” đang thuộc"),
+        ({"sku": "NEW", "name_vi": "Mới", "price": 5, "slug": "ban-an-go-soi-oak"}, "Slug này đang thuộc"),
+    ):
+        shown = await preview(client, xlsx(row))
+        assert shown["fingerprint"] is None and len(shown["errors"]) == 1, row
+        assert text in shown["errors"][0]["message"] and "Thùng rác. Hãy khôi phục" in shown["errors"][0]["message"], row
+        assert [item["id"] for item in shown["in_trash"]] == [ids[1]]
+    assert await dump(db_session) == before
+
+    # A slug made from the name steps around the trashed one instead of failing.
+    await run(client, xlsx({"sku": "NEW", "name_vi": "Bàn Ăn Gỗ Sồi Oak", "price": 5}))
+    assert "ban-an-go-soi-oak-2" in {row["slug"] for row in (await dump(db_session))["products"]}
+
+
+async def test_import_is_refused_when_a_product_was_trashed_after_the_preview(client, db_session, ids):
+    content = xlsx({"id": ids[0], "price": 7}, {"id": ids[1], "price": 8})
+    fingerprint = (await preview(client, content))["fingerprint"]
+    await client.delete(f"/api/products/{ids[1]}", headers=KEY)
+    before = await dump(db_session)
+    assert (await apply(client, content, fingerprint)).status_code == 409
+    assert await dump(db_session) == before
+
+
+async def test_hidden_column(client, ids):
+    await run(client, xlsx({"id": ids[0], "is_hidden": "Có"}, {"sku": "H-1", "name_vi": "Ẩn sẵn", "price": 5, "is_hidden": "x"}, {"sku": "H-2", "name_vi": "Hiện", "price": 5}))
+    assert (await admin(client, ids[0]))["is_hidden"] is True
+    # Blank and missing cells leave it hidden.
+    await run(client, xlsx({"id": ids[0], "is_hidden": None, "price": 6}))
+    await run(client, xlsx({"id": ids[0], "price": 7}))
+    assert (await admin(client, ids[0]))["is_hidden"] is True
+    public = (await client.get("/api/products?limit=100")).json()["items"]
+    assert {item["sku"] for item in public} == {"00123", None, "H-2"}
+    assert "Không thể xóa trống" in await errors(client, xlsx({"id": ids[0], "is_hidden": "[trống]"}))
+    await run(client, xlsx({"id": ids[0], "is_hidden": "Không"}))
+    assert (await client.get(f"/api/products/{ids[0]}")).status_code == 200
+
+
+async def test_export_has_hidden_but_not_trashed_products(client, ids):
+    await client.patch(f"/api/products/{ids[0]}", json={"is_hidden": True}, headers=KEY)
+    await client.delete(f"/api/products/{ids[1]}", headers=KEY)
+    exported = (await client.get(f"{BASE}/export", headers=KEY)).content
+    rows = list(load_workbook(io.BytesIO(exported))[excel_file.SHEET_NAME].iter_rows(values_only=True))
+    column = rows[0].index(HEADING["is_hidden"])
+    assert {row[0]: row[column] for row in rows[1:]} == {ids[0]: "Có", ids[2]: "Không"}
+    assert (await preview(client, exported))["counts"]["same"] == 2
 
 
 async def test_limits_and_file_types(client, monkeypatch):

@@ -1,5 +1,6 @@
 import math
 import unicodedata
+from datetime import datetime, timezone
 from typing import Tuple, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -7,6 +8,7 @@ from sqlalchemy import and_, case, func, or_, desc, asc
 from sqlalchemy.orm import selectinload
 
 from app.models.product import Product
+from app.models.product_scope import CURRENT, EVERY, TRASH
 from app.models.category import Category
 from app.models.room import Room
 from app.models.product_room import ProductRoom
@@ -34,6 +36,33 @@ _PLAIN = "".join(
 
 def fold_accents(value: str) -> str:
     return value.lower().translate(str.maketrans(_ACCENTED, _PLAIN))
+
+
+class InTrashError(Exception):
+    """The SKU or slug belongs to a trashed product, which the owner may want back."""
+
+    def __init__(self, message: str, products):
+        super().__init__(message)
+        self.products = list({item.id: {"id": item.id, "name": item.name} for item in products}.values())
+
+
+async def check_not_in_trash(db: AsyncSession, sku: str | None = None, slug: str | None = None):
+    """Trashed products keep their SKU and slug, so restoring them always works."""
+    taken = [condition for condition, value in ((Product.sku == sku, sku), (Product.slug == slug, slug)) if value]
+    if not taken:
+        return
+    found = (await db.execute(
+        select(Product.id, Product.name, Product.sku, Product.slug)
+        .where(or_(*taken)).order_by(Product.id).execution_options(**TRASH)
+    )).all()
+    parts = [
+        f"{label} “{value}” đang thuộc sản phẩm “{item.name}” (ID {item.id}) trong Thùng rác."
+        for item in found
+        for label, value, current in (("SKU", sku, item.sku), ("Slug", slug, item.slug))
+        if value and value == current
+    ]
+    if parts:
+        raise InTrashError(" ".join(parts) + " Hãy khôi phục sản phẩm đó, hoặc dùng SKU/slug khác.", found)
 
 
 class ProductService:
@@ -236,20 +265,22 @@ class ProductService:
 
     @staticmethod
     async def create_product(db: AsyncSession, data: ProductCreate):
-        if await db.scalar(select(Product.id).where(Product.slug == data.slug)): raise ValueError("Slug already exists")
+        await check_not_in_trash(db, data.sku, data.slug)
+        if await db.scalar(select(Product.id).where(Product.slug == data.slug).execution_options(**EVERY)): raise ValueError("Slug already exists")
         rooms = await ProductService._relations(db, data.category_id, data.room_ids)
         product = ProductService.new_product(data, rooms)
         db.add(product)
         try: await db.commit()
         except Exception: await db.rollback(); raise
-        return await ProductService.get_product_by_id(db, product.id)
+        return await ProductService.get_admin_product(db, product.id)
 
     @staticmethod
     async def update_product(db: AsyncSession, product_id: int, data: ProductUpdate):
-        product = await ProductService.get_product_by_id(db, product_id)
+        product = await ProductService.get_admin_product(db, product_id)
         if not product: return None
         changed = data.model_fields_set
-        if "slug" in changed and data.slug != product.slug and await db.scalar(select(Product.id).where(Product.slug == data.slug, Product.id != product_id)):
+        await check_not_in_trash(db, data.sku, data.slug)
+        if "slug" in changed and data.slug != product.slug and await db.scalar(select(Product.id).where(Product.slug == data.slug, Product.id != product_id).execution_options(**EVERY)):
             raise ValueError("Slug already exists")
         rooms = None
         if "category_id" in changed or data.room_ids is not None:
@@ -260,67 +291,32 @@ class ProductService:
             await ProductService.replace_images(db, [(product, data.images)])
         try: await db.commit()
         except Exception: await db.rollback(); raise
-        return await ProductService.get_product_by_id(db, product_id)
+        return await ProductService.get_admin_product(db, product_id)
 
     @staticmethod
-    async def delete_product(db: AsyncSession, product_id: int):
-        product = await ProductService.get_product_by_id(db, product_id)
+    async def trash_product(db: AsyncSession, product_id: int):
+        product = await ProductService.get_admin_product(db, product_id)
         if not product: return False
-        await db.delete(product)
+        product.trashed_at = datetime.now(timezone.utc)
         try: await db.commit()
         except Exception: await db.rollback(); raise
         return True
+
     @staticmethod
-    async def get_products(
-        db: AsyncSession,
-        params: ProductQueryParams
-    ) -> Tuple[List[Product], int, int]:
-        # Base query with eager loading for relational models
-        stmt = (
-            select(Product)
-            .options(
-                selectinload(Product.category),
-                selectinload(Product.rooms),
-                selectinload(Product.images),
-                selectinload(Product.translations),
-            )
-        )
-        count_stmt = select(func.count(func.distinct(Product.id)))
-
-        # Filtering by category (by slug or name)
-        if params.category:
-            stmt = stmt.join(Product.category).where(
-                or_(
-                    func.lower(Category.slug) == params.category.lower(),
-                    func.lower(Category.name) == params.category.lower()
-                )
-            )
-            count_stmt = count_stmt.join(Product.category).where(
-                or_(
-                    func.lower(Category.slug) == params.category.lower(),
-                    func.lower(Category.name) == params.category.lower()
-                )
-            )
-
-        # Filtering by room (by room slug or name via junction table)
-        if params.room:
-            stmt = stmt.join(Product.rooms).where(
-                or_(
-                    func.lower(Room.slug) == params.room.lower(),
-                    func.lower(Room.name) == params.room.lower()
-                )
-            )
-            count_stmt = count_stmt.join(Product.rooms).where(
-                or_(
-                    func.lower(Room.slug) == params.room.lower(),
-                    func.lower(Room.name) == params.room.lower()
-                )
-            )
-
-        # Filtering by sub_category
+    def matching(params: ProductQueryParams) -> tuple[list, dict]:
+        """The conditions and product scope for a list; bulk actions use the same ones."""
+        conditions = []
+        for relation, model, value in (
+            (Product.category.has, Category, params.category),
+            (Product.rooms.any, Room, params.room),
+        ):
+            if value:  # slug or name
+                conditions.append(relation(or_(
+                    func.lower(model.slug) == value.lower(),
+                    func.lower(model.name) == value.lower(),
+                )))
         if params.sub_category:
-            stmt = stmt.where(func.lower(Product.sub_category) == params.sub_category.lower())
-            count_stmt = count_stmt.where(func.lower(Product.sub_category) == params.sub_category.lower())
+            conditions.append(func.lower(Product.sub_category) == params.sub_category.lower())
 
         # Filtering by search (name or description)
         if params.search:
@@ -350,25 +346,40 @@ class ProductService:
                         or_(*matches),
                     )),
                 )
-                stmt = stmt.where(search_filter)
-                count_stmt = count_stmt.where(search_filter)
+                conditions.append(search_filter)
 
-        # Filtering by flags
-        if params.featured is not None:
-            stmt = stmt.where(Product.is_featured == params.featured)
-            count_stmt = count_stmt.where(Product.is_featured == params.featured)
+        for column, wanted in (
+            (Product.is_featured, params.featured),
+            (Product.is_new, params.new_arrival),
+            (Product.is_best_seller, params.best_seller),
+            (Product.in_stock, params.in_stock),
+        ):
+            if wanted is not None:
+                conditions.append(column == wanted)
 
-        if params.new_arrival is not None:
-            stmt = stmt.where(Product.is_new == params.new_arrival)
-            count_stmt = count_stmt.where(Product.is_new == params.new_arrival)
+        if params.status in ("visible", "hidden"):
+            conditions.append(Product.is_hidden == (params.status == "hidden"))
+        scope = {} if params.status is None else TRASH if params.status == "trash" else CURRENT
+        return conditions, scope
 
-        if params.best_seller is not None:
-            stmt = stmt.where(Product.is_best_seller == params.best_seller)
-            count_stmt = count_stmt.where(Product.is_best_seller == params.best_seller)
-
-        if params.in_stock is not None:
-            stmt = stmt.where(Product.in_stock == params.in_stock)
-            count_stmt = count_stmt.where(Product.in_stock == params.in_stock)
+    @staticmethod
+    async def get_products(
+        db: AsyncSession,
+        params: ProductQueryParams
+    ) -> Tuple[List[Product], int, int]:
+        # Base query with eager loading for relational models
+        stmt = (
+            select(Product)
+            .options(
+                selectinload(Product.category),
+                selectinload(Product.rooms),
+                selectinload(Product.images),
+                selectinload(Product.translations),
+            )
+        )
+        conditions, scope = ProductService.matching(params)
+        stmt = stmt.where(*conditions).execution_options(**scope)
+        count_stmt = select(func.count(Product.id)).where(*conditions).execution_options(**scope)
 
         # Execute total count
         total_result = await db.execute(count_stmt)
@@ -406,6 +417,8 @@ class ProductService:
                 .scalar_subquery()
             )
             stmt = stmt.order_by(asc(localized_name), desc(Product.id))
+        elif params.status == "trash":
+            stmt = stmt.order_by(desc(Product.trashed_at), desc(Product.id))
         else:
             # Default sorting: newest products first
             stmt = stmt.order_by(desc(Product.created_at), desc(Product.id))
@@ -420,7 +433,12 @@ class ProductService:
         return list(products), total_items, total_pages
 
     @staticmethod
-    async def get_product_by_id(db: AsyncSession, product_id: int) -> Product | None:
+    async def get_admin_product(db: AsyncSession, product_id: int) -> Product | None:
+        """A product the admin can edit: visible or hidden, but not in the trash."""
+        return await ProductService.get_product_by_id(db, product_id, CURRENT)
+
+    @staticmethod
+    async def get_product_by_id(db: AsyncSession, product_id: int, scope: dict | None = None) -> Product | None:
         stmt = (
             select(Product)
             .options(
@@ -430,6 +448,7 @@ class ProductService:
                 selectinload(Product.translations),
             )
             .where(Product.id == product_id)
+            .execution_options(**(scope or {}))
         )
         result = await db.execute(stmt)
         return result.scalar_one_or_none()

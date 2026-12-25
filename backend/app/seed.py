@@ -8,6 +8,7 @@ from app.models.category import Category
 from app.models.room import Room
 from app.models.product import Product
 from app.models.product_image import ProductImage
+from app.models.product_scope import EVERY
 from app.models.product_translation import ProductTranslation
 
 logging.basicConfig(level=logging.INFO)
@@ -350,7 +351,7 @@ async def seed_database(reference_only: bool = False):
             return
 
         # Check if products already seeded
-        prod_result = await session.execute(select(Product))
+        prod_result = await session.execute(select(Product).execution_options(**EVERY))
         existing_products = prod_result.scalars().all()
         if not existing_products:
             logger.info("Seeding Products with relations...")

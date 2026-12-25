@@ -16,7 +16,7 @@ class ContactClick(Base):
         CheckConstraint("clicks > 0", name="ck_contact_clicks_positive"),
     )
 
-    # Deleting a product deletes its counts.
+    # Only erasing a product deletes its counts; moving it to the trash keeps them.
     product_id: Mapped[int] = mapped_column(
         ForeignKey("products.id", ondelete="CASCADE"),
         primary_key=True,

@@ -10,6 +10,7 @@ import json
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from pydantic import ValidationError
@@ -19,6 +20,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.models.product import Product
+from app.models.product_scope import CURRENT, EVERY
 from app.schemas.product import ProductCreate, ProductUpdate, public_image_url
 from app.services.excel_file import (
     BY_KEY,
@@ -107,6 +109,7 @@ class Plan:
     sheet: Sheet
     changes: list[Change] = field(default_factory=list)
     not_found: list[dict] = field(default_factory=list)
+    in_trash: list[dict] = field(default_factory=list)
     fingerprint: str = ""
     total_products: int = 0
 
@@ -223,16 +226,23 @@ class Planner:
         self.categories = Choices(categories)
         self.rooms = Choices(rooms)
         self.ids = {item.id: item for item in index}
+        self.in_trash: dict[int, dict] = {}  # trashed products the file refers to
         self.skus = {clean_text(item.sku): item for item in index if item.sku and clean_text(item.sku)}
         self.unpadded = {sku.lstrip("0") for sku in self.skus if sku.isdigit()}
         self.folded_skus = {sku.casefold(): sku for sku in self.skus}
         self.names = {}
         for item in index:
-            self.names.setdefault(match_key(item.name), item.id)
+            if not item.trashed_at:
+                self.names.setdefault(match_key(item.name), item.id)
         self.slugs = {item.slug: item.id for item in index}
         self.seen_ids: dict[int, int] = {}
         self.seen_skus: dict[str, int] = {}
         self.seen_slugs: dict[str, int] = {}
+
+    def trashed(self, item, what: str) -> str:
+        """Remember the product so the owner is offered to restore it, and say where it is."""
+        self.in_trash[item.id] = {"id": item.id, "name": item.name, "sku": item.sku}
+        return f"{what} đang thuộc sản phẩm “{item.name}” (ID {item.id}) trong Thùng rác."
 
     def identify(self, row):
         """Return (matched, missing): the product a row means, or why there is none.
@@ -261,7 +271,10 @@ class Planner:
             self.sheet.error(row.number, "sku", f"SKU {sku} có thể đã bị Excel bỏ số 0 ở đầu. Hãy định dạng ô là Text và ghi đủ SKU.")
         if product_id is not None and sku:
             current = by_id and by_id.sku and clean_text(by_id.sku)
-            if (by_sku and by_sku is not by_id) or (current and current != sku):
+            if by_id and by_sku and by_sku is not by_id and by_sku.trashed_at:
+                message = self.trashed(by_sku, f"SKU “{sku}”")
+                self.sheet.error(row.number, "sku", f"{message} Hãy khôi phục sản phẩm đó, hoặc dùng SKU khác.")
+            elif (by_sku and by_sku is not by_id) or (current and current != sku):
                 owner = f"SKU “{sku}” là của sản phẩm ID {by_sku.id}" if by_sku else f"sản phẩm ID {product_id} đang có SKU “{current}”"
                 self.sheet.error(row.number, "sku", f"ID và SKU không khớp: {owner}.")
         if len(self.sheet.errors) > errors:
@@ -412,6 +425,10 @@ class Planner:
             return
         if slug is None:
             slug = after["slug"] = make_slug(after["name_vi"], self.slugs.keys() | self.seen_slugs.keys())
+        elif slug in self.slugs and self.ids[self.slugs[slug]].trashed_at:
+            message = self.trashed(self.ids[self.slugs[slug]], "Slug này")
+            self.sheet.error(row.number, "slug", f"{message} Hãy khôi phục sản phẩm đó, hoặc dùng slug khác.")
+            return
         elif slug in self.slugs or slug in self.seen_slugs:
             owner = f"sản phẩm ID {self.slugs[slug]}" if slug in self.slugs else f"dòng {self.seen_slugs[slug]}"
             self.sheet.error(row.number, "slug", f"Slug này đã được dùng cho {owner}.")
@@ -455,7 +472,7 @@ class Planner:
 
 
 async def _load_products(db, ids=None) -> list[Product]:
-    statement = select(Product).options(*RELATIONS).order_by(Product.id).execution_options(populate_existing=True)
+    statement = select(Product).options(*RELATIONS).order_by(Product.id).execution_options(populate_existing=True, **CURRENT)
     if ids is not None:
         statement = statement.where(Product.id.in_(ids))
     return list((await db.execute(statement)).scalars())
@@ -468,9 +485,13 @@ async def read_upload(content: bytes, delete: bool) -> Sheet:
 
 async def build_plan(db: AsyncSession, content: bytes, sheet: Sheet, delete: bool) -> Plan:
     categories, rooms = await ProductService.get_categories(db), await ProductService.get_rooms(db)
-    index = (await db.execute(select(Product.id, Product.sku, Product.slug, Product.name).order_by(Product.id))).all()
+    # Trashed products are included: their ID, SKU and slug stay reserved.
+    index = (await db.execute(
+        select(Product.id, Product.sku, Product.slug, Product.name, Product.trashed_at)
+        .order_by(Product.id).execution_options(**EVERY)
+    )).all()
     planner = Planner(sheet, categories, rooms, index)
-    plan = Plan(sheet, total_products=len(index))
+    plan = Plan(sheet, total_products=sum(not item.trashed_at for item in index))
 
     targets = []
     for row in sheet.rows:
@@ -485,6 +506,13 @@ async def build_plan(db: AsyncSession, content: bytes, sheet: Sheet, delete: boo
             plan.not_found.append({"row": row.number, "key": BY_KEY[key].heading, "value": clean_text(value)[:120]})
             if not delete:
                 sheet.error(row.number, "id", f"Không tìm thấy sản phẩm ID {value}. Nếu muốn thêm mới, hãy để trống ô ID.")
+        elif matched and matched.trashed_at:
+            key = "id" if row.values.get("id") is not None else "sku"
+            if delete:
+                plan.not_found.append({"row": row.number, "key": BY_KEY[key].heading, "value": f"{clean_text(row.values[key])[:120]}, đã ở Thùng rác"})
+            else:
+                message = planner.trashed(matched, f"{BY_KEY[key].heading} này")
+                sheet.error(row.number, key, f"{message} Hãy khôi phục sản phẩm đó rồi nhập lại{', hoặc dùng SKU khác' if key == 'sku' else ''}.")
         else:
             targets.append((row, matched.id if matched else None))
 
@@ -501,6 +529,7 @@ async def build_plan(db: AsyncSession, content: bytes, sheet: Sheet, delete: boo
             if change.action == "add":
                 planner.note_possible_duplicates(row, change.after)
 
+    plan.in_trash = list(planner.in_trash.values())
     sheet.errors.sort(key=lambda error: error["row"] or 0)
     digest = hashlib.sha256(hashlib.sha256(content).digest())
     digest.update(json.dumps(
@@ -547,6 +576,7 @@ def describe(plan: Plan) -> dict:
         "errors": plan.sheet.errors[:MAX_LISTED],
         "warnings": plan.sheet.warnings[:MAX_LISTED],
         "not_found": plan.not_found[:MAX_LISTED],
+        "in_trash": plan.in_trash,
         "items": [
             {
                 "row": change.row, "action": change.action, "id": change.product and change.product.id,
@@ -573,8 +603,9 @@ async def apply_plan(db: AsyncSession, content: bytes, delete: bool, fingerprint
         if plan.sheet.errors or plan.fingerprint != fingerprint:
             raise StalePlanError
         if delete:
+            now = datetime.now(timezone.utc)
             for change in plan.changes:
-                await db.delete(change.product)
+                change.product.trashed_at = now
         else:
             rooms = {room.id: room for room in await ProductService.get_rooms(db)}
             images = []
@@ -616,6 +647,6 @@ async def export(db: AsyncSession, products: list[Product] | None = None) -> byt
 
 
 async def export_matched(db: AsyncSession, content: bytes) -> bytes:
-    """Export the products a delete file would remove."""
+    """Export the products a delete file would move to the trash."""
     plan = await build_plan(db, content, await read_upload(content, True), delete=True)
     return await export(db, [change.product for change in plan.changes])

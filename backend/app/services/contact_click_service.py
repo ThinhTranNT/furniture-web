@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.contact_click import ContactClick
 from app.models.product import Product
+from app.models.product_scope import CURRENT
 from app.schemas.contact_click import ContactClickCreate, ContactClickReport, ContactClickRow
 
 # Asia/Phnom_Penh. A fixed offset needs no time zone database (Windows and slim images may lack one),
@@ -56,6 +57,7 @@ click_limiter = ClickLimiter()
 class ContactClickService:
     @staticmethod
     async def product_exists(db: AsyncSession, product_id: int) -> bool:
+        """Whether visitors can see the product; hidden and trashed ones count no clicks."""
         return await db.scalar(select(Product.id).where(Product.id == product_id)) is not None
 
     @staticmethod
@@ -98,6 +100,7 @@ class ContactClickService:
                 Product.id.label("product_id"),
                 Product.name,
                 Product.sku,
+                Product.is_hidden,
                 channel_total("whatsapp"),
                 channel_total("telegram"),
                 channel_total("zalo"),
@@ -105,8 +108,9 @@ class ContactClickService:
             )
             .join(ContactClick, ContactClick.product_id == Product.id)
             .where(ContactClick.day.between(first_day, last_day))
-            .group_by(Product.id, Product.name, Product.sku)
+            .group_by(Product.id, Product.name, Product.sku, Product.is_hidden)
             .order_by(total.desc(), Product.id)
+            .execution_options(**CURRENT)
         )
         return ContactClickReport(
             first_day=first_day,

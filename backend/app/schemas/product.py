@@ -154,6 +154,7 @@ class ProductCreate(ProductBase):
     category_id: Optional[RowId] = None
     room_ids: List[RowId] = Field(default_factory=list, max_length=50)
     images: List[ProductImageInput] = Field(default_factory=list, max_length=50)
+    is_hidden: bool = False
 
     _no_nul = model_validator(mode="before")(reject_nul)
     _clean_sku = field_validator("sku", mode="before")(clean_sku)
@@ -194,6 +195,7 @@ class ProductUpdate(BaseModel):
     is_new: Optional[bool] = None
     is_featured: Optional[bool] = None
     is_best_seller: Optional[bool] = None
+    is_hidden: Optional[bool] = None
     rating: Optional[float] = Field(default=None, ge=0, le=5)
     dimensions: Optional[str] = Field(default=None, max_length=255)
     material: Optional[str] = Field(default=None, max_length=5000)
@@ -216,7 +218,7 @@ class ProductUpdate(BaseModel):
     def one_primary(self):
         non_nullable = {
             "price", "in_stock", "price_on_request", "is_new",
-            "is_featured", "is_best_seller", "rating",
+            "is_featured", "is_best_seller", "is_hidden", "rating",
         }
         cleared = sorted(
             field for field in non_nullable
@@ -364,6 +366,8 @@ class ProductResponse(ProductFields):
 
 class ProductAdminResponse(ProductResponse):
     translations: Dict[LanguageCode, ProductTranslationInput]
+    is_hidden: bool
+    trashed_at: Optional[datetime] = None
 
     @classmethod
     def from_orm_model(cls, product) -> "ProductAdminResponse":
@@ -391,7 +395,9 @@ class ProductAdminResponse(ProductResponse):
             )
             for item in product.translations
         }
-        return cls(**public, translations=translations)
+        return cls(
+            **public, translations=translations, is_hidden=product.is_hidden, trashed_at=product.trashed_at,
+        )
 
 
 class ProductListResponse(BaseModel):
@@ -424,3 +430,5 @@ class ProductQueryParams(BaseModel):
     in_stock: Optional[bool] = None
     locale: LanguageCode = "vi"
     search_all_languages: bool = False
+    # Admin only; None is what visitors see.
+    status: Optional[Literal["current", "visible", "hidden", "trash"]] = None
