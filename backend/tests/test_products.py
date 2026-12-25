@@ -664,3 +664,23 @@ async def test_price_sort_pages_are_complete_and_hide_private_prices(client: Asy
         assert len(ids) == len(set(ids)) == 15
         if sort != "name":
             assert ids[-3:] == sorted(hidden, reverse=True)
+
+
+@pytest.mark.asyncio
+async def test_saving_public_media_urls_keeps_the_stored_path(client: AsyncClient, monkeypatch, db_session):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    monkeypatch.setattr(settings, "MEDIA_PUBLIC_BASE_URL", "http://localhost:8000")
+    product = await _create(client, "media", images=[{"image_url": "/media/products/a.jpg"}])
+    url = product["images"][0]["image_url"]
+    assert url == "http://localhost:8000/media/products/a.jpg"
+
+    response = await client.patch(
+        f"/api/products/{product['id']}",
+        headers={"X-Admin-Key": "test-key"},
+        json={"images": [{"image_url": url}]},
+    )
+    assert response.status_code == 200
+    stored = await db_session.scalar(
+        select(ProductImage.image_url).where(ProductImage.product_id == product["id"])
+    )
+    assert stored == "/media/products/a.jpg"

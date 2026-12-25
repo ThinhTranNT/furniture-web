@@ -57,7 +57,16 @@ class ProductImageResponse(BaseModel):
 class ProductImageInput(BaseModel):
     image_url: str = Field(pattern=r"^(https://|/media/products/)", max_length=500)
     is_primary: bool = False
-    display_order: int = Field(default=0, ge=0)
+    display_order: int = Field(default=0, ge=0, le=MAX_ID)
+
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def store_own_media_as_path(cls, value):
+        """Undo public_image_url so saving an unchanged product keeps the stored path."""
+        base = settings.MEDIA_PUBLIC_BASE_URL.rstrip("/")
+        if isinstance(value, str) and base and value.startswith(f"{base}/media/products/"):
+            return value[len(base):]
+        return value
 
 
 class ProductFields(BaseModel):
