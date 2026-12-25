@@ -56,7 +56,8 @@ class ProductService:
             if not isinstance(raw_variant, dict):
                 continue
             raw_code = raw_variant.get("code")
-            code = raw_code.strip() if isinstance(raw_code, str) else ""
+            # Names are looked up by text, so a numeric code must keep its value.
+            code = str(raw_code).strip() if isinstance(raw_code, (str, int)) else ""
             if not code or code in assigned:
                 code = f"v{position}"
                 suffix = 2
@@ -67,11 +68,8 @@ class ProductService:
             name = raw_variant.get("variant_name")
             if isinstance(name, str) and name.strip():
                 names[code] = name.strip()
-            variant = {"code": code}
-            for field in ("price", "original_price"):
-                if field in raw_variant:
-                    variant[field] = raw_variant[field]
-            variants.append(variant)
+            variant = {key: value for key, value in raw_variant.items() if key != "variant_name"}
+            variants.append({**variant, "code": code})
         updated["variants"] = variants
         if names:
             localized["variant_names"] = names

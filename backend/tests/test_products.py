@@ -601,6 +601,83 @@ async def test_public_api_redacts_price_on_request(client: AsyncClient, monkeypa
     assert float(admin["original_price"]) == 25000000
     assert admin["specs"]["variants"][0]["price"] == 22000000
 
+
+@pytest.mark.asyncio
+async def test_saving_variant_prices_keeps_everything_else(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    variants = [
+        {"code": "v1", "price": 100, "original_price": 120, "stock_note": "kho A"},
+        {"code": 2, "price": 200},
+    ]
+    names = {"vi": {"v1": "Lớn", "2": "Nhỏ"}, "en": {"v1": "Large", "2": "Small"}, "km": {"v1": "ធំ", "2": "តូច"}}
+    created = await client.post(
+        "/api/products",
+        json={
+            "name": "Bàn", "slug": "ban-tuy-chon", "price": 100,
+            "specs": {"variants": variants, "legs": 4},
+            "translations": {
+                code: {"name": code, "specs": {"variant_names": value, "warranty": code}}
+                for code, value in names.items()
+            },
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201
+    before = created.json()
+    product_id = before["id"]
+    assert before["specs"]["variants"] == [variants[0], {"code": "2", "price": 200}]
+
+    # Send back what the admin form sends: the stored specs and translations with new prices.
+    specs = before["specs"]
+    specs["variants"][0].update(price=150, original_price=None)
+    specs["variants"][1].update(price=250, original_price=300)
+    updated = await client.patch(
+        f"/api/products/{product_id}",
+        json={"specs": specs, "translations": before["translations"]},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    after = updated.json()
+    assert after["specs"] == {
+        "legs": 4,
+        "variants": [
+            {"code": "v1", "price": 150, "original_price": None, "stock_note": "kho A"},
+            {"code": "2", "price": 250, "original_price": 300},
+        ],
+    }
+    assert after["translations"] == before["translations"]
+    assert float(after["price"]) == 100
+
+    for code, value in names.items():
+        public = (await client.get(f"/api/products/{product_id}?lang={code}")).json()["specs"]
+        assert public["warranty"] == code
+        assert public["variants"] == [
+            {"code": "v1", "price": 150, "original_price": None, "name": value["v1"]},
+            {"code": "2", "price": 250, "original_price": 300, "name": value["2"]},
+        ]
+
+    await client.patch(f"/api/products/{product_id}", json={"price_on_request": True}, headers=headers)
+    for code, value in names.items():
+        public = (await client.get(f"/api/products/{product_id}?lang={code}")).json()["specs"]
+        assert public["variants"] == [{"code": "v1", "name": value["v1"]}, {"code": "2", "name": value["2"]}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field", ["price", "original_price"])
+@pytest.mark.parametrize("value", [-1, 1.5, "abc", 10**15])
+async def test_invalid_variant_prices_are_rejected(client: AsyncClient, monkeypatch, field, value):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    specs = {"variants": [{"code": "v1", "price": 100, field: value}]}
+    payload = {"name": "Bàn", "slug": "gia-sai", "price": 100, "specs": specs}
+    assert (await client.post("/api/products", json=payload, headers=headers)).status_code == 422
+    created = await client.post("/api/products", json={**payload, "specs": None}, headers=headers)
+    assert created.status_code == 201
+    response = await client.patch(f"/api/products/{created.json()['id']}", json={"specs": specs}, headers=headers)
+    assert response.status_code == 422
+
+
 @pytest.mark.asyncio
 async def test_product_write_validation_is_atomic(client: AsyncClient, monkeypatch):
     monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")

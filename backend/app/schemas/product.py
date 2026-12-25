@@ -2,7 +2,15 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    TypeAdapter,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.category import CategoryResponse
 from app.schemas.room import RoomResponse
@@ -21,6 +29,21 @@ MAX_ID = 2_147_483_647  # PostgreSQL INTEGER
 RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
 # Prices are stored as NUMERIC(15, 0): refuse what would be rounded or overflow.
 Price = Annotated[Decimal, Field(ge=0, max_digits=15, decimal_places=0)]
+
+_variant_price = TypeAdapter(Optional[Price])
+
+
+def check_variant_prices(specs):
+    """Variant prices live in free-form specs, so hold them to the main price's rules."""
+    variants = specs.get("variants") if specs else None
+    for position, variant in enumerate(variants if isinstance(variants, list) else [], start=1):
+        for field in ("price", "original_price"):
+            if isinstance(variant, dict) and field in variant:
+                try:
+                    _variant_price.validate_python(variant[field])
+                except ValidationError:
+                    raise ValueError(f"variant {position}: {field} must be a whole number of at least 0") from None
+    return specs
 
 
 def reject_nul(value):
@@ -134,6 +157,7 @@ class ProductCreate(ProductBase):
 
     _no_nul = model_validator(mode="before")(reject_nul)
     _clean_sku = field_validator("sku", mode="before")(clean_sku)
+    _variant_prices = field_validator("specs")(check_variant_prices)
 
     @model_validator(mode="after")
     def valid_product(self):
@@ -179,6 +203,7 @@ class ProductUpdate(BaseModel):
 
     _no_nul = model_validator(mode="before")(reject_nul)
     _clean_sku = field_validator("sku", mode="before")(clean_sku)
+    _variant_prices = field_validator("specs")(check_variant_prices)
 
     @field_validator("name", "slug", mode="before")
     @classmethod
