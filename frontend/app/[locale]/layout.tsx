@@ -10,7 +10,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { CONTACT_EMAIL, PHONE_DISPLAY, TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 import { requestOrigin } from "@/lib/contact-links.mjs";
-import { isLocale } from "@/i18n/request";
+import { isLocale } from "@/i18n/routing";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],

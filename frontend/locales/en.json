@@ -115,6 +115,7 @@
     "list_title": "Product",
     "list_title_highlight": "Catalog",
     "list_subtitle": "Discover our complete collection of luxury home furniture.",
+    "category_fallback": "Furniture",
     "contact": "Contact Us",
     "in_stock": "In Stock",
     "out_of_stock": "Out of Stock",

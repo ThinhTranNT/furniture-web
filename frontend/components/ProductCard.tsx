@@ -24,7 +24,7 @@ export default function ProductCard({ product }: ProductCardProps) {
     "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=800&q=80";
 
   const categorySlug = product.category_slug || product.category?.slug;
-  const fallbackCategoryName = product.category_name || product.category?.name || "Nội thất";
+  const fallbackCategoryName = product.category_name || product.category?.name || t("category_fallback");
   const categoryName =
     categorySlug && tCat.has(categorySlug)
       ? tCat(categorySlug)

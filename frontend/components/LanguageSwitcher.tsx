@@ -3,6 +3,7 @@
 import { useLocale } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Globe } from "lucide-react";
+import { LOCALE_COOKIE } from "@/i18n/routing";
 
 const LANGUAGES = [
   { code: "vi", label: "Tiếng Việt", flag: "🇻🇳" },
@@ -17,6 +18,8 @@ export default function LanguageSwitcher() {
   const router = useRouter();
 
   const handleLanguageChange = (newLocale: string) => {
+    // Remembered for a year, so addresses without a language open this one next time.
+    document.cookie = `${LOCALE_COOKIE}=${newLocale}; path=/; max-age=31536000; samesite=lax`;
     if (newLocale === currentLocale) return;
 
     // Replace locale prefix in current pathname

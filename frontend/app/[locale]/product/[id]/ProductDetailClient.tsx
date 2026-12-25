@@ -27,7 +27,7 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
   const locale = useLocale();
 
   const categorySlug = product.category_slug || product.category?.slug;
-  const fallbackCategoryName = product.category_name || product.category?.name || "Nội thất";
+  const fallbackCategoryName = product.category_name || product.category?.name || t("category_fallback");
   const categoryName =
     categorySlug && tCat.has(categorySlug)
       ? tCat(categorySlug)

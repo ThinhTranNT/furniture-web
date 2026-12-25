@@ -46,7 +46,9 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
-Trang quản trị ở `/{locale}/admin/products` và được bảo vệ bằng Basic Auth. Các Server Actions cũng tự kiểm tra quyền; `ADMIN_PASSWORD` và `ADMIN_API_KEY` phải là hai secret khác nhau.
+Tiếng Anh là ngôn ngữ mặc định: địa chỉ không có mã ngôn ngữ (như `/`) mở `/en`, trừ khi khách đã chọn ngôn ngữ khác bằng nút chuyển ngôn ngữ. Không dùng ngôn ngữ của trình duyệt. Cấu hình ở `frontend/i18n/routing.ts`.
+
+Trang quản trị ở `/{locale}/admin/products` (ví dụ `/vi/admin/products`; `/admin/products` tự thêm mã ngôn ngữ) và được bảo vệ bằng Basic Auth. Các Server Actions cũng tự kiểm tra quyền; `ADMIN_PASSWORD` và `ADMIN_API_KEY` phải là hai secret khác nhau.
 
 ## Kiểm thử
 
@@ -58,7 +60,7 @@ pytest
 pip-audit -r requirements.txt
 ```
 
-Frontend:
+Frontend (`npm test` cần Node.js 22.18+):
 
 ```bash
 cd frontend

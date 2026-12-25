@@ -1,12 +1,5 @@
 import { getRequestConfig } from 'next-intl/server';
-
-export const locales = ['vi', 'en', 'km'] as const;
-export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = 'vi';
-
-export function isLocale(value: unknown): value is Locale {
-  return locales.includes(value as Locale);
-}
+import { defaultLocale, isLocale } from './routing';
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // The language of the page being viewed, or the one passed explicitly to getTranslations().

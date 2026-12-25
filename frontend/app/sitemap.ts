@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { locales } from "@/i18n/request";
+import { defaultLocale, locales } from "@/i18n/routing";
 import { getProducts } from "@/lib/api";
 import { requestOrigin } from "@/lib/contact-links.mjs";
 
@@ -11,7 +11,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${origin}/${locale}${path}`,
       lastModified,
       alternates: {
-        languages: Object.fromEntries(locales.map((code) => [code, `${origin}/${code}${path}`])),
+        languages: {
+          ...Object.fromEntries(locales.map((code) => [code, `${origin}/${code}${path}`])),
+          "x-default": `${origin}/${defaultLocale}${path}`,
+        },
       },
     }));
 
