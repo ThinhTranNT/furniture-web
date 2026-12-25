@@ -101,3 +101,31 @@ export interface ProductQueryParams {
   in_stock?: boolean;
   locale?: LanguageCode;
 }
+
+export type ExcelAction = 'import' | 'delete';
+
+export interface ExcelCounts {
+  add: number;
+  update: number;
+  same: number;
+  delete: number;
+}
+
+export interface ExcelPreview {
+  counts: ExcelCounts & { not_found: number; errors: number };
+  total_products: number;
+  example_rows: number[];
+  errors: { row: number | null; column: string; message: string }[];
+  warnings: string[];
+  not_found: { row: number; key: string; value: string }[];
+  items: {
+    row: number;
+    action: 'add' | 'update' | 'delete';
+    id: number | null;
+    sku: string | null;
+    name: string;
+    changes: { field: string; old: string; new: string }[];
+  }[];
+  /** Missing when there are errors or nothing to write. */
+  fingerprint: string | null;
+}

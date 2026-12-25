@@ -192,9 +192,8 @@ class ProductService:
         return result
 
     @staticmethod
-    async def create_product(db: AsyncSession, data: ProductCreate):
-        if await db.scalar(select(Product.id).where(Product.slug == data.slug)): raise ValueError("Slug already exists")
-        rooms = await ProductService._relations(db, data.category_id, data.room_ids)
+    def new_product(data: ProductCreate, rooms) -> Product:
+        """Build an unsaved product; the caller has checked the slug and relations."""
         values = data.model_dump(exclude={"room_ids", "images", "translations"})
         values["specs"], localized_specs = ProductService._normalize_product_specs(values.get("specs"))
         product = Product(**values, rooms=rooms, images=ProductService._images(data.images))
@@ -203,24 +202,16 @@ class ProductService:
         if localized_specs:
             translations["vi"] = ProductService._with_localized_specs(translations["vi"], localized_specs)
         ProductService._apply_translations(product, translations)
-        db.add(product)
-        try: await db.commit()
-        except Exception: await db.rollback(); raise
-        return await ProductService.get_product_by_id(db, product.id)
+        return product
 
     @staticmethod
-    async def update_product(db: AsyncSession, product_id: int, data: ProductUpdate):
-        product = await ProductService.get_product_by_id(db, product_id)
-        if not product: return None
+    def change_product(product: Product, data: ProductUpdate, rooms=None):
+        """Apply everything but images; the caller has checked the slug and relations."""
         values = data.model_dump(exclude_unset=True, exclude={"room_ids", "images", "translations"})
         localized_specs = {}
         if "specs" in values:
             values["specs"], localized_specs = ProductService._normalize_product_specs(values["specs"])
-        if "slug" in values and values["slug"] != product.slug and await db.scalar(select(Product.id).where(Product.slug == values["slug"], Product.id != product_id)):
-            raise ValueError("Slug already exists")
-        if "category_id" in values or data.room_ids is not None:
-            rooms = await ProductService._relations(db, values.get("category_id", product.category_id), data.room_ids)
-            if data.room_ids is not None: product.rooms = rooms
+        if data.room_ids is not None: product.rooms = rooms
         for key, value in values.items(): setattr(product, key, value)
         if data.translations is not None:
             ProductService._apply_translations(product, data.translations)
@@ -232,11 +223,41 @@ class ProductService:
             ProductService._apply_translations(product, {
                 "vi": ProductService._with_localized_specs(content, localized_specs, current_vi.specs)
             })
-        if data.images is not None:
+
+    @staticmethod
+    async def replace_images(db: AsyncSession, changes):
+        """Swap the images of (product, images) pairs without two primaries existing at once."""
+        for product, _ in changes:
             for image in product.images:
                 image.is_primary = False
-            await db.flush()
-            product.images = ProductService._images(data.images)
+        await db.flush()
+        for product, images in changes:
+            product.images = ProductService._images(images)
+
+    @staticmethod
+    async def create_product(db: AsyncSession, data: ProductCreate):
+        if await db.scalar(select(Product.id).where(Product.slug == data.slug)): raise ValueError("Slug already exists")
+        rooms = await ProductService._relations(db, data.category_id, data.room_ids)
+        product = ProductService.new_product(data, rooms)
+        db.add(product)
+        try: await db.commit()
+        except Exception: await db.rollback(); raise
+        return await ProductService.get_product_by_id(db, product.id)
+
+    @staticmethod
+    async def update_product(db: AsyncSession, product_id: int, data: ProductUpdate):
+        product = await ProductService.get_product_by_id(db, product_id)
+        if not product: return None
+        changed = data.model_fields_set
+        if "slug" in changed and data.slug != product.slug and await db.scalar(select(Product.id).where(Product.slug == data.slug, Product.id != product_id)):
+            raise ValueError("Slug already exists")
+        rooms = None
+        if "category_id" in changed or data.room_ids is not None:
+            category_id = data.category_id if "category_id" in changed else product.category_id
+            rooms = await ProductService._relations(db, category_id, data.room_ids)
+        ProductService.change_product(product, data, rooms)
+        if data.images is not None:
+            await ProductService.replace_images(db, [(product, data.images)])
         try: await db.commit()
         except Exception: await db.rollback(); raise
         return await ProductService.get_product_by_id(db, product_id)

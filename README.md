@@ -50,6 +50,17 @@ Tiếng Anh là ngôn ngữ mặc định: địa chỉ không có mã ngôn ng�
 
 Trang quản trị ở `/{locale}/admin/products` (ví dụ `/vi/admin/products`; `/admin/products` tự thêm mã ngôn ngữ) và được bảo vệ bằng Basic Auth; tab **Lượt bấm liên hệ** nằm ngay trên trang đó. Các Server Actions cũng tự kiểm tra quyền; `ADMIN_PASSWORD` và `ADMIN_API_KEY` phải là hai secret khác nhau.
 
+### Thêm, sửa, xóa nhiều sản phẩm bằng Excel
+
+Trong trang quản trị sản phẩm:
+
+- **Tải file mẫu** để thêm sản phẩm mới, hoặc **Xuất Excel** để lấy toàn bộ sản phẩm ra sửa. Trang tính “Hướng dẫn” trong file liệt kê danh mục, phòng và ý nghĩa từng cột.
+- **Nhập Excel**: tìm sản phẩm theo ID, nếu không có ID thì theo SKU; không tìm thấy SKU thì thêm mới. Ô trống hoặc cột đã bỏ giữ nguyên giá trị cũ; ghi `[trống]` để xóa giá trị của một ô. Không bao giờ xóa sản phẩm vắng mặt trong file.
+- **Xóa bằng Excel**: chỉ xóa sản phẩm có ID hoặc SKU trong file, phải gõ lại số lượng để xác nhận. Nên bấm xuất các sản phẩm sắp xóa trước.
+- Cả hai luôn cho xem trước. Khi ghi, website kiểm tra lại: ghi được tất cả hoặc không ghi gì; dữ liệu đã đổi từ lúc xem trước thì phải xem trước lại.
+- Giới hạn mỗi file: `.xlsx`, 1.500 dòng, 1,8 MB (Caddy chặn body trên 2 MB). Website có nhiều hơn thì xóa bớt dòng hoặc cột không sửa trước khi nhập.
+- File không chứa giá từng tùy chọn; sửa giá tùy chọn và đổi SKU đang có trong form từng sản phẩm.
+
 ## Kiểm thử
 
 Backend:
@@ -87,6 +98,7 @@ npm audit --omit=dev
 - `/api/products/{id}`: chi tiết sản phẩm.
 - `POST /api/contact-clicks`: cộng một lượt bấm nút liên hệ vào tổng theo ngày; không lưu thông tin khách.
 - `/api/contact-clicks/admin`: xếp hạng sản phẩm theo lượt bấm, yêu cầu API key nội bộ.
+- `/api/products/admin/excel/*`: file mẫu, xuất, xem trước, nhập và xóa bằng Excel, yêu cầu API key nội bộ.
 - `/api/products/admin` và `POST`/`PATCH`/`DELETE` trên `/api/products`: thao tác quản trị, yêu cầu API key nội bộ.
 
 Swagger chỉ bật khi backend chạy ở chế độ debug/development.

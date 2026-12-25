@@ -6,6 +6,7 @@ import { Package, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { formatUSD } from '@/lib/format';
 import { Category, Product, ProductListResponse, Room } from '@/types/product';
 import { ActionResult, loadProducts, removeProduct, saveProduct } from './actions';
+import ExcelTools from './ExcelTools';
 import ProductForm from './ProductForm';
 
 export default function ProductAdmin({
@@ -92,6 +93,8 @@ export default function ProductAdmin({
       </header>
 
       {message && <div className="mb-5 flex items-center justify-between rounded-xl border bg-white px-4 py-3 text-sm shadow-sm" role="status"><span>{message}</span><button onClick={() => setMessage('')} aria-label="Đóng thông báo"><X className="h-4 w-4" /></button></div>}
+
+      <ExcelTools disabled={busy} onApplied={(text) => { setMessage(text); reload(1); }} />
 
       <form className="mb-5 grid gap-3 rounded-2xl border bg-white p-4 shadow-sm md:grid-cols-[1fr_200px_200px_auto]" onSubmit={(event) => { event.preventDefault(); reload(1); }}>
         <label className="relative">

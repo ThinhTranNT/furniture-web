@@ -7,3 +7,4 @@ assert.equal(parseMediaOrigin('https://media.example.com').origin, 'https://medi
 assert.throws(() => parseMediaOrigin('https://media.example.com/path'), /must be an HTTP\(S\) origin/);
 assert.throws(() => parseMediaOrigin('https://media.example.com/'), /without a trailing slash/);
 assert.equal(nextConfig.images.unoptimized, true);
+assert.equal(nextConfig.experimental.serverActions.bodySizeLimit, '2mb');
