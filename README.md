@@ -15,6 +15,8 @@ Thay toàn bộ giá trị `generate-a-different-secret-*` trong `.env` bằng c
 ```bash
 docker compose up -d db
 docker compose --profile tools run --rm migrate
+# Database mới: tạo sẵn danh mục và phòng (không thêm sản phẩm mẫu)
+docker compose --profile tools run --rm migrate python -m app.seed --reference-only
 docker compose up --build
 ```
 
@@ -81,6 +83,6 @@ npm audit --omit=dev
 - `/health`: liveness, không truy vấn DB.
 - `/api/products`: danh sách, lọc, tìm kiếm và phân trang.
 - `/api/products/{id}`: chi tiết sản phẩm.
-- `/api/admin/products`: thao tác quản trị, yêu cầu API key nội bộ.
+- `/api/products/admin` và `POST`/`PATCH`/`DELETE` trên `/api/products`: thao tác quản trị, yêu cầu API key nội bộ.
 
 Swagger chỉ bật khi backend chạy ở chế độ debug/development.

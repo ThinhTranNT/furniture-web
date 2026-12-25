@@ -47,7 +47,10 @@ Với database mới:
 ```bash
 docker compose -f docker-compose.prod.yml up -d db
 docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+docker compose -f docker-compose.prod.yml --profile tools run --rm migrate python -m app.seed --reference-only
 ```
+
+Lệnh cuối tạo danh mục và phòng để chọn khi thêm sản phẩm, không thêm sản phẩm mẫu và không đổi danh mục đã có. Bỏ qua lệnh này nếu phục hồi từ backup.
 
 Nếu chuyển dữ liệu từ backup, chỉ restore vào volume/database production vừa tạo và còn rỗng:
 

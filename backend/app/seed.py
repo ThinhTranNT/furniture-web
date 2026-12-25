@@ -313,7 +313,8 @@ def seed_prices(base_price: Decimal, product_number: int) -> tuple[Decimal, Deci
     ).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * Decimal("100000")
     return _usd_price(sale_price), _usd_price(catalog_price)
 
-async def seed_database():
+async def seed_database(reference_only: bool = False):
+    """Fill empty tables. reference_only adds categories and rooms but no sample products."""
     async with AsyncSessionLocal() as session:
         # Check if categories already seeded
         cat_result = await session.execute(select(Category))
@@ -342,6 +343,11 @@ async def seed_database():
                 room_map[r.slug] = r
         else:
             room_map = {r.slug: r for r in rooms}
+
+        if reference_only:
+            await session.commit()
+            logger.info("Categories and rooms are ready.")
+            return
 
         # Check if products already seeded
         prod_result = await session.execute(select(Product))
@@ -417,5 +423,9 @@ async def seed_database():
             logger.info("Database already seeded. Skipping seed execution.")
 
 if __name__ == "__main__":
+    import argparse
     import asyncio
-    asyncio.run(seed_database())
+
+    parser = argparse.ArgumentParser(description="Seed an empty catalogue database")
+    parser.add_argument("--reference-only", action="store_true", help="Only add categories and rooms, no sample products")
+    asyncio.run(seed_database(parser.parse_args().reference_only))
