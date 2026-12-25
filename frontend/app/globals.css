@@ -8,6 +8,13 @@
   }
 }
 
+/* Keep the last footer line above the fixed contact buttons on phones. */
+@media (max-width: 1023px) {
+  body:has([data-contact-bar]) footer {
+    padding-bottom: 7rem;
+  }
+}
+
 @layer utilities {
   .glass-card {
     @apply bg-white/80 backdrop-blur-md border border-neutral-200/80 shadow-sm;

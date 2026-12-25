@@ -40,7 +40,7 @@ export default function Pagination({
           aria-label={t("previous")}
         >
           <ChevronLeft className="w-4 h-4" />
-          <span>{t("previous")}</span>
+          <span className="hidden sm:inline">{t("previous")}</span>
         </button>
 
         {/* Page numbers indicator pills */}
@@ -95,7 +95,7 @@ export default function Pagination({
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white transition-colors"
           aria-label={t("next")}
         >
-          <span>{t("next")}</span>
+          <span className="hidden sm:inline">{t("next")}</span>
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>

@@ -45,7 +45,7 @@ function NavigationLinks({ mobile = false, onSelect }: { mobile?: boolean; onSel
   };
 
   return (
-    <nav className={mobile ? "space-y-1" : "hidden lg:flex items-center gap-1 xl:gap-2"}>
+    <nav className={mobile ? "space-y-1" : "hidden xl:flex items-center"}>
       {navLinks.map((link) => {
         const active = isLinkActive(link);
         return (
@@ -53,7 +53,7 @@ function NavigationLinks({ mobile = false, onSelect }: { mobile?: boolean; onSel
             key={link.href}
             href={link.href}
             onClick={onSelect}
-            className={`${mobile ? "block px-4 py-3 text-base" : "px-3.5 py-2 text-sm"} font-medium rounded-lg transition-all ${active
+            className={`${mobile ? "block px-4 py-3 text-base" : "whitespace-nowrap px-2.5 py-2 text-sm"} font-medium rounded-lg transition-all ${active
               ? "text-neutral-900 bg-neutral-100 font-semibold"
               : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50"
               }`}
@@ -75,39 +75,39 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex items-center justify-between gap-2 h-20">
           {/* Logo */}
-          <Link href={`/${locale}`} className="flex items-center gap-3 group">
+          <Link href={`/${locale}`} className="flex shrink-0 items-center gap-2 sm:gap-3 group">
             <Image
               src="/Golden_Ocean.png"
               alt="Golden Ocean"
               width={48}
               height={48}
               priority
-              className="h-12 w-12 rounded-full object-cover object-[center_36%] shadow-md ring-1 ring-brand-200"
+              className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-full object-cover object-[center_36%] shadow-md ring-1 ring-brand-200"
             />
             <div className="flex flex-col">
-              <span className="font-semibold text-lg tracking-wider text-neutral-900 uppercase">
+              <span className="font-semibold max-w-16 text-xs leading-tight sm:max-w-none sm:text-lg sm:whitespace-nowrap tracking-wider text-neutral-900 uppercase">
                 GOLDEN OCEAN
               </span>
-              <span className="text-[10px] text-neutral-500 tracking-widest uppercase -mt-1">
+              <span className="hidden sm:block whitespace-nowrap text-[10px] text-neutral-500 tracking-widest uppercase -mt-1">
                 Furniture & Interior
               </span>
             </div>
           </Link>
 
           {/* Desktop Navigation Menu */}
-          <Suspense fallback={<div className="hidden lg:flex items-center gap-2 text-sm text-neutral-400">...</div>}>
+          <Suspense fallback={<div className="hidden xl:flex items-center gap-2 text-sm text-neutral-400">...</div>}>
             <NavigationLinks />
           </Suspense>
 
           {/* Right Actions: Language Switcher & Mobile Menu */}
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <Link
               href={`/${locale}/favorites`}
               aria-label={tNav("favorites")}
               title={tNav("favorites")}
-              className={`rounded-lg p-2.5 transition-colors ${pathname === `/${locale}/favorites`
+              className={`rounded-lg p-2 sm:p-2.5 transition-colors ${pathname === `/${locale}/favorites`
                 ? "bg-rose-50 text-rose-600"
                 : "text-neutral-700 hover:bg-rose-50 hover:text-rose-600"
                 }`}
@@ -116,11 +116,12 @@ export default function Navbar() {
             </Link>
             <LanguageSwitcher />
 
-            <div className="flex lg:hidden">
+            <div className="flex xl:hidden">
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2.5 rounded-lg text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                className="p-2 sm:p-2.5 rounded-lg text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
                 aria-label="Toggle Navigation Menu"
+                aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -131,7 +132,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-neutral-200 px-4 pt-2 pb-6 animate-fadeIn">
+        <div className="xl:hidden bg-white border-b border-neutral-200 px-4 pt-2 pb-6 animate-fadeIn">
           <Suspense fallback={<div className="py-4 text-center text-sm text-neutral-400">...</div>}>
             <NavigationLinks mobile onSelect={() => setMobileMenuOpen(false)} />
           </Suspense>

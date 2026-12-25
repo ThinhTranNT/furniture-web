@@ -45,13 +45,13 @@ export default function LanguageSwitcher() {
               key={item.code}
               type="button"
               onClick={() => handleLanguageChange(item.code)}
-              className={`px-2 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 ${
+              className={`px-1.5 sm:px-2 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1 ${
                 isActive
                   ? "bg-white text-neutral-900 shadow-sm"
                   : "text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/50"
               }`}
             >
-              <span>{item.flag}</span>
+              <span className="hidden sm:inline xl:hidden">{item.flag}</span>
               <span className="uppercase text-[11px] font-bold">{item.code}</span>
             </button>
           );

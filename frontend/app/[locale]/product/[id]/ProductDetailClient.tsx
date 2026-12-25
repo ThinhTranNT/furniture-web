@@ -81,7 +81,7 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 lg:pb-10 space-y-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
       {/* Back Button */}
       <div>
         <Link
@@ -303,7 +303,7 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-50 grid max-w-[100vw] grid-cols-3 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+      <div data-contact-bar className="fixed inset-x-0 bottom-0 z-50 grid max-w-[100vw] grid-cols-3 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
         {zaloNotice && <p className="col-span-3 text-center text-xs text-neutral-700">{t(zaloNotice)}</p>}
         <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
           <MessageCircle className="h-4 w-4 shrink-0" />
