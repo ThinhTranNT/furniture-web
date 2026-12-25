@@ -48,7 +48,22 @@ npm run dev
 
 Tiếng Anh là ngôn ngữ mặc định: địa chỉ không có mã ngôn ngữ (như `/`) mở `/en`, trừ khi khách đã chọn ngôn ngữ khác bằng nút chuyển ngôn ngữ. Không dùng ngôn ngữ của trình duyệt. Cấu hình ở `frontend/i18n/routing.ts`.
 
-Trang quản trị ở `/{locale}/admin/products` (ví dụ `/vi/admin/products`; `/admin/products` tự thêm mã ngôn ngữ) và được bảo vệ bằng Basic Auth; tab **Lượt bấm liên hệ** nằm ngay trên trang đó. Các Server Actions cũng tự kiểm tra quyền; `ADMIN_PASSWORD` và `ADMIN_API_KEY` phải là hai secret khác nhau.
+Trang quản trị ở `/{locale}/admin/products` (ví dụ `/vi/admin/products`; `/admin/products` tự thêm mã ngôn ngữ) và được bảo vệ bằng Basic Auth; các tab **Thùng rác** và **Lượt bấm liên hệ** nằm ngay trên trang đó. Các Server Actions cũng tự kiểm tra quyền; `ADMIN_PASSWORD` và `ADMIN_API_KEY` phải là hai secret khác nhau.
+
+### Thùng rác, ẩn/hiện và thao tác trên nhiều sản phẩm
+
+- **Xóa** (từng sản phẩm, theo lựa chọn hoặc bằng Excel) là chuyển vào **Thùng rác**. Khách không thấy sản phẩm ở bất kỳ đâu; danh sách quản trị, file xuất Excel và bảng xếp hạng lượt bấm cũng không có. Tab **Thùng rác** cho khôi phục hoặc xóa vĩnh viễn (phải gõ lại số lượng). Website không bao giờ tự xóa.
+- Sản phẩm trong Thùng rác giữ nguyên lượt bấm liên hệ, SKU và slug. Tạo hoặc nhập trùng SKU/slug đó sẽ được báo rõ và có nút khôi phục. Chỉ xóa vĩnh viễn mới mất lượt bấm và trả lại SKU/slug. File ảnh trên máy chủ media không bị xóa.
+- **Ẩn**: khách không thấy (kể cả khi mở thẳng địa chỉ), nhưng sản phẩm vẫn ở danh sách quản trị với nhãn “Đang ẩn” và có bộ lọc riêng. Đặt trong form, bằng cột “Ẩn” của Excel, hoặc cho nhiều sản phẩm cùng lúc.
+- **Chọn nhiều sản phẩm**: đánh dấu từng dòng, cả trang, hoặc tất cả sản phẩm khớp bộ lọc đang xem (tối đa 5.000 mỗi lần), rồi ẩn, hiện, đổi danh mục, giảm giá, bỏ giảm giá hoặc chuyển vào Thùng rác. Luôn xem trước số sản phẩm sẽ đổi; ghi tất cả hoặc không ghi gì; nếu sản phẩm đã chọn thay đổi sau lúc xem trước thì phải xem trước lại.
+- **Đổi danh mục**: danh mục con không thuộc danh mục mới sẽ bị bỏ, và phần xem trước liệt kê từng sản phẩm bị bỏ.
+- **Giảm giá** theo phần trăm nguyên từ 1 đến 99:
+  - Tính từ giá trước giảm nếu có, nếu không thì từ giá bán hiện tại (giá này trở thành giá trước giảm). Giảm lại nhiều lần không cộng dồn; mức mới thay mức cũ, nên giảm 10% cho sản phẩm đang giảm 30% sẽ làm giá tăng lên (có cảnh báo).
+  - Làm tròn đến đô la gần nhất, đúng nửa đô la thì làm tròn lên: 1005 giảm 10% là 904,5 → 905.
+  - Áp dụng cả cho giá từng tùy chọn. Bỏ qua cả sản phẩm nếu đang để giá “Liên hệ” (hoặc giá 0), hoặc nếu giá bán hay giá một tùy chọn sẽ thành 0; phần xem trước nêu số lượng.
+  - **Bỏ giảm giá** đưa giá bán về giá trước giảm.
+
+Với người viết code: `backend/app/models/product_scope.py` tự giới hạn **mọi** truy vấn ORM trên `Product` theo những gì khách được thấy. Code quản trị phải ghi rõ `CURRENT`, `TRASH` hoặc `EVERY` để thấy nhiều hơn; không đọc bảng `products` bằng SQL thô.
 
 ### Thêm, sửa, xóa nhiều sản phẩm bằng Excel
 
@@ -56,7 +71,8 @@ Trong trang quản trị sản phẩm:
 
 - **Tải file mẫu** để thêm sản phẩm mới, hoặc **Xuất Excel** để lấy toàn bộ sản phẩm ra sửa. Trang tính “Hướng dẫn” trong file liệt kê danh mục, phòng và ý nghĩa từng cột.
 - **Nhập Excel**: tìm sản phẩm theo ID, nếu không có ID thì theo SKU; không tìm thấy SKU thì thêm mới. Ô trống hoặc cột đã bỏ giữ nguyên giá trị cũ; ghi `[trống]` để xóa giá trị của một ô. Không bao giờ xóa sản phẩm vắng mặt trong file.
-- **Xóa bằng Excel**: chỉ xóa sản phẩm có ID hoặc SKU trong file, phải gõ lại số lượng để xác nhận. Nên bấm xuất các sản phẩm sắp xóa trước.
+- **Xóa bằng Excel**: chỉ chuyển vào Thùng rác những sản phẩm có ID hoặc SKU trong file, phải gõ lại số lượng để xác nhận.
+- File nhắc tới sản phẩm đang ở Thùng rác thì chưa nhập được; phần xem trước có nút khôi phục các sản phẩm đó rồi kiểm tra lại.
 - Cả hai luôn cho xem trước. Khi ghi, website kiểm tra lại: ghi được tất cả hoặc không ghi gì; dữ liệu đã đổi từ lúc xem trước thì phải xem trước lại.
 - Giới hạn mỗi file: `.xlsx`, 1.500 dòng, 1,8 MB (Caddy chặn body trên 2 MB). Website có nhiều hơn thì xóa bớt dòng hoặc cột không sửa trước khi nhập.
 - File không chứa giá từng tùy chọn; sửa giá tùy chọn và đổi SKU đang có trong form từng sản phẩm.
@@ -114,6 +130,7 @@ npm audit --omit=dev
 - `/api/contact-clicks/admin`: xếp hạng sản phẩm theo lượt bấm, yêu cầu API key nội bộ.
 - `/api/products/admin/excel/*`: file mẫu, xuất, xem trước, nhập và xóa bằng Excel, yêu cầu API key nội bộ.
 - `/api/products/admin/photos`, `/match`, `/attach`: tải ảnh, ghép ảnh theo SKU và gắn vào sản phẩm, yêu cầu API key nội bộ.
-- `/api/products/admin` và `POST`/`PATCH`/`DELETE` trên `/api/products`: thao tác quản trị, yêu cầu API key nội bộ.
+- `/api/products/admin/bulk/*`: xem trước và áp dụng một thao tác cho nhiều sản phẩm, yêu cầu API key nội bộ.
+- `/api/products/admin` và `POST`/`PATCH`/`DELETE` trên `/api/products`: thao tác quản trị, yêu cầu API key nội bộ. `DELETE` chuyển vào Thùng rác.
 
 Swagger chỉ bật khi backend chạy ở chế độ debug/development.

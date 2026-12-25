@@ -186,7 +186,7 @@ export default function ProductAdmin({
         <button className="rounded-xl border bg-white px-4 py-2 disabled:opacity-40" disabled={busy || data.page >= data.total_pages} onClick={() => reload(data.page + 1)}>Sau →</button>
       </nav>
 
-      {job && <BulkDialog job={job} categories={categories} onClose={() => setJob(null)} onApplied={(text) => { setJob(null); setSelection(NOTHING); setMessage(text); reload(data.page); }} />}
+      {job && <BulkDialog job={job} categories={categories} onClose={() => setJob(null)} onApplied={(text) => { setJob(null); setSelection(NOTHING); setMessage(text); window.scrollTo({ top: 0 }); reload(data.page); }} />}
       {editing && <ProductForm product={editing === 'new' ? undefined : editing} categories={categories} rooms={rooms} busy={busy} error={formError} onCancel={() => setEditing(null)} onSave={save} />}
     </div>
   );

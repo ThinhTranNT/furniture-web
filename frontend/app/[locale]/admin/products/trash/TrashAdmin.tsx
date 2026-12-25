@@ -97,7 +97,7 @@ export default function TrashAdmin({ initial }: { initial: ProductListResponse }
         <button className="rounded-xl border bg-white px-4 py-2 disabled:opacity-40" disabled={busy || data.page >= data.total_pages} onClick={() => reload(data.page + 1)}>Sau →</button>
       </nav>
 
-      {job && <BulkDialog job={job} onClose={() => setJob(null)} onApplied={(text) => { setJob(null); setSelection(NOTHING); setMessage(text); reload(data.page); }} />}
+      {job && <BulkDialog job={job} onClose={() => setJob(null)} onApplied={(text) => { setJob(null); setSelection(NOTHING); setMessage(text); window.scrollTo({ top: 0 }); reload(data.page); }} />}
     </div>
   );
 }

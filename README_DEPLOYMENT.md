@@ -108,7 +108,22 @@ Migration `002_contact_clicks` tạo bảng `contact_clicks`; role `furniture_ap
 - Chỉ lưu tổng theo sản phẩm, kênh, ngôn ngữ và ngày (giờ Campuchia). Caddy không ghi access log cho `/api/contact-clicks`. Ngoại lệ: khi backend không chạy, log lỗi của Caddy vẫn ghi IP của request bị lỗi, như với mọi đường dẫn khác.
 - Backend chỉ nhận lượt bấm có `Origin` nằm trong `BACKEND_CORS_ORIGINS`. Nếu giá trị này sai domain, web vẫn chạy bình thường nhưng **không đếm được gì**; sau deploy hãy bấm thử một nút và xem tab *Lượt bấm liên hệ*.
 - Giới hạn: 20 lượt/phút mỗi sản phẩm, 120 lượt/phút toàn web, 300 lượt/ngày cho mỗi sản phẩm + kênh + ngôn ngữ. Các giới hạn này làm chậm chứ không ngăn hẳn người cố tình bơm số; người đó cũng có thể chiếm hết hạn mức khiến lượt bấm thật bị bỏ qua.
-- Xóa sản phẩm sẽ xóa luôn lượt bấm của sản phẩm đó.
+- Chuyển sản phẩm vào Thùng rác giữ nguyên lượt bấm; xóa vĩnh viễn mới xóa lượt bấm của sản phẩm đó.
+
+### Thùng rác và ẩn sản phẩm
+
+Migration `003_product_trash` thêm cột `is_hidden` và `trashed_at`; sản phẩm đang có vẫn hiện bình thường. Chạy `migrate` **trước** khi khởi động backend mới.
+
+**Khi quay về phiên bản cũ:** phiên bản cũ không biết hai cột này nên sẽ hiện mọi sản phẩm đã ẩn hoặc đã xóa cho khách. Vì vậy không được chỉ đổi image backend về bản cũ. Hãy sao lưu, dừng backend, rồi dùng image **mới** (có file migration) để chạy downgrade trước khi khởi động bản cũ:
+
+```bash
+docker compose -f docker-compose.prod.yml --profile tools run --rm migrate alembic downgrade 002_contact_clicks
+```
+
+Lệnh này **tự dừng và không đổi gì** nếu còn sản phẩm ẩn hoặc trong Thùng rác. Khi đó hãy khôi phục, xóa vĩnh viễn hoặc hiện chúng trong trang quản trị; hoặc chọn rõ ngay sau chữ `alembic`:
+
+- `-x trashed=erase`: xóa vĩnh viễn toàn bộ Thùng rác, kể cả lượt bấm. Không thể khôi phục trừ khi có backup.
+- `-x hidden=show`: chấp nhận cho khách thấy các sản phẩm đang ẩn.
 
 ### Tải ảnh từ trang quản trị
 
