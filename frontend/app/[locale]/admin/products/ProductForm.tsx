@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { SUB_CATEGORIES } from '@/lib/constants';
 import { EXTERNAL_IMAGE_HOSTS, isDisplayableImage } from '@/lib/image-hosts.mjs';
+import { applyVariantPrices, variantRows } from '@/lib/variant-prices.mjs';
 import { Category, LanguageCode, Product, ProductTranslation, Room } from '@/types/product';
 
 const LANGUAGES: { code: LanguageCode; label: string }[] = [
@@ -42,7 +43,8 @@ export default function ProductForm({
   if (subCategory && !subCategories.some((item) => item.slug === subCategory)) {
     subCategories.push({ slug: subCategory, label: subCategory, category: categorySlug || '' });
   }
-  const variantCount = Array.isArray(product?.specs?.variants) ? product.specs.variants.length : 0;
+  const variants = variantRows(product);
+  const [variantErrors, setVariantErrors] = useState<Record<string, string>>({});
   const [imageError, setImageError] = useState('');
   const dialog = useRef<HTMLDialogElement>(null);
   const changed = useRef(false);
@@ -63,9 +65,14 @@ export default function ProductForm({
     const known = product?.images.map((image) => image.image_url) || [];
     const hidden = urls.find((url) => !known.includes(url) && !isDisplayableImage(url, process.env.NEXT_PUBLIC_MEDIA_ORIGIN));
     setImageError(hidden ? `Website không hiển thị được ảnh này: ${hidden}. Chỉ dùng ảnh từ máy chủ media của shop (/media/products/...) hoặc ${EXTERNAL_IMAGE_HOSTS.join(', ')}.` : '');
-    if (hidden) return;
     const form = new FormData(event.currentTarget);
+    const edited = applyVariantPrices(product, (name) => form.get(name));
+    setVariantErrors(edited.errors);
+    const [invalidField] = Object.keys(edited.errors);
+    if (invalidField) event.currentTarget.querySelector<HTMLInputElement>(`[name="${invalidField}"]`)?.focus();
+    if (hidden || invalidField) return;
     const specs = { ...(product?.specs || {}) };
+    if (variants.length) specs.variants = edited.variants;
     delete specs['Bảo hành'];
     delete specs.warranty;
 
@@ -143,7 +150,29 @@ export default function ProductForm({
               <label className="grid gap-1.5 text-sm font-medium">Giá bán thực tế (USD)<input name="price" required type="number" min="0" className={inputClass} defaultValue={product?.price || 0} /><span className="text-xs font-normal text-neutral-400">Giá khách thanh toán; nhập 0 để hiển thị “Liên hệ”</span></label>
               <label className="grid gap-1.5 text-sm font-medium">Giá trước giảm (USD)<input name="original_price" type="number" min="0" className={inputClass} defaultValue={product?.original_price || ''} /><span className="text-xs font-normal text-neutral-400">Chỉ nhập khi sản phẩm đang giảm giá</span></label>
             </div>
-            {variantCount > 0 && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Sản phẩm có {variantCount} tùy chọn với giá riêng. Đổi giá ở đây không đổi giá các tùy chọn đó.</p>}
+            {variants.length > 0 && (
+              <fieldset className="grid gap-4 rounded-xl border p-3">
+                <legend className="px-1 text-sm font-medium">Giá từng tùy chọn (USD)</legend>
+                <p className="text-xs text-neutral-500">Giá chính ở trên và giá từng tùy chọn được đặt riêng: đổi giá này không tự đổi giá kia. Giá tùy chọn dùng chung cho cả ba ngôn ngữ.</p>
+                {variants.map((variant) => (
+                  <div key={variant.index} role="group" aria-label={variant.name} className="grid gap-2 border-t pt-3">
+                    <p className="text-sm font-semibold [overflow-wrap:anywhere]">{variant.name}</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {([['price', 'Giá bán', variant.price], ['original_price', 'Giá trước giảm', variant.originalPrice]] as const).map(([key, label, value]) => {
+                        const field = `variant_${key}_${variant.index}`;
+                        const message = variantErrors[field];
+                        return (
+                          <div key={key} className="grid content-start gap-1.5">
+                            <label className="grid gap-1.5 text-sm font-medium">{label}<input name={field} inputMode="numeric" autoComplete="off" className={`${inputClass} scroll-my-28 ${message ? 'border-red-600' : ''}`} defaultValue={value} aria-invalid={!!message} aria-describedby={message ? `${field}_error` : undefined} /></label>
+                            {message && <p id={`${field}_error`} className="text-xs font-medium text-red-700">{message}</p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </fieldset>
+            )}
           </section>
 
           <section className="grid content-start gap-4 rounded-2xl border bg-white p-5">
