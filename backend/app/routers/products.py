@@ -1,11 +1,12 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.schemas.product import (
+    MAX_ID,
     ProductAdminListResponse,
     ProductAdminResponse,
     ProductResponse,
@@ -19,6 +20,9 @@ from app.services.product_service import ProductService
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
 
+ProductId = Annotated[int, Path(le=MAX_ID)]
+MAX_PAGE = 1_000_000
+
 def service_error(exc):
     if isinstance(exc, IntegrityError):
         raise HTTPException(
@@ -30,7 +34,7 @@ def service_error(exc):
 
 @router.get("", response_model=ProductListResponse, summary="Retrieve catalog products")
 async def get_products(
-    page: int = Query(default=1, ge=1, description="Page number (1-indexed)"),
+    page: int = Query(default=1, ge=1, le=MAX_PAGE, description="Page number (1-indexed)"),
     limit: int = Query(default=12, ge=1, le=100, description="Items per page"),
     category: str | None = Query(default=None, max_length=100, description="Category filter (slug or name)"),
     room: str | None = Query(default=None, max_length=100, description="Room filter (slug or name)"),
@@ -79,7 +83,7 @@ async def get_products(
     summary="Retrieve products with all translations",
 )
 async def get_admin_products(
-    page: int = Query(default=1, ge=1),
+    page: int = Query(default=1, ge=1, le=MAX_PAGE),
     limit: int = Query(default=10, ge=1, le=100),
     category: str | None = Query(default=None, max_length=100),
     room: str | None = Query(default=None, max_length=100),
@@ -105,7 +109,7 @@ async def get_admin_products(
 
 @router.get("/{product_id}", response_model=ProductResponse, summary="Get product details by ID")
 async def get_product_by_id(
-    product_id: int,
+    product_id: ProductId,
     locale: str = Query(default="vi", alias="lang", pattern="^(vi|en|km)$", description="Product content language"),
     db: AsyncSession = Depends(get_db)
 ):
@@ -124,7 +128,7 @@ async def create_product(data: ProductCreate, db: AsyncSession = Depends(get_db)
     except (IntegrityError, ValueError) as exc: service_error(exc)
 
 @router.patch("/{product_id}", response_model=ProductAdminResponse, dependencies=[Depends(require_admin_key)])
-async def update_product(product_id: int, data: ProductUpdate, db: AsyncSession = Depends(get_db)):
+async def update_product(product_id: ProductId, data: ProductUpdate, db: AsyncSession = Depends(get_db)):
     try:
         product = await ProductService.update_product(db, product_id, data)
         if not product: raise HTTPException(status_code=404, detail="Product not found")
@@ -132,5 +136,5 @@ async def update_product(product_id: int, data: ProductUpdate, db: AsyncSession 
     except (IntegrityError, ValueError) as exc: service_error(exc)
 
 @router.delete("/{product_id}", status_code=204, dependencies=[Depends(require_admin_key)])
-async def delete_product(product_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_product(product_id: ProductId, db: AsyncSession = Depends(get_db)):
     if not await ProductService.delete_product(db, product_id): raise HTTPException(status_code=404, detail="Product not found")

@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Literal, Optional
+from typing import Annotated, Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -15,6 +15,30 @@ LANGUAGE_FALLBACKS: dict[str, tuple[str, ...]] = {
     "en": ("en", "vi"),
     "km": ("km", "en", "vi"),
 }
+
+
+MAX_ID = 2_147_483_647  # PostgreSQL INTEGER
+RowId = Annotated[int, Field(ge=1, le=MAX_ID)]
+# Prices are stored as NUMERIC(15, 0): refuse what would be rounded or overflow.
+Price = Annotated[Decimal, Field(ge=0, max_digits=15, decimal_places=0)]
+
+
+def reject_nul(value):
+    """PostgreSQL text and JSONB cannot store NUL characters."""
+    if isinstance(value, str) and "\x00" in value:
+        raise ValueError("must not contain NUL characters")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            reject_nul(key)
+            reject_nul(item)
+    elif isinstance(value, list):
+        for item in value:
+            reject_nul(item)
+    return value
+
+
+def clean_sku(value):
+    return value.strip() or None if isinstance(value, str) else value
 
 
 def public_image_url(value: str) -> str:
@@ -102,8 +126,14 @@ class ProductBase(ProductFields):
 
 
 class ProductCreate(ProductBase):
-    room_ids: List[int] = Field(default_factory=list, max_length=50)
+    price: Price
+    original_price: Optional[Price] = None
+    category_id: Optional[RowId] = None
+    room_ids: List[RowId] = Field(default_factory=list, max_length=50)
     images: List[ProductImageInput] = Field(default_factory=list, max_length=50)
+
+    _no_nul = model_validator(mode="before")(reject_nul)
+    _clean_sku = field_validator("sku", mode="before")(clean_sku)
 
     @model_validator(mode="after")
     def valid_product(self):
@@ -129,11 +159,11 @@ class ProductUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=255)
     slug: Optional[str] = Field(default=None, min_length=1, max_length=255)
     description: Optional[str] = Field(default=None, max_length=20000)
-    price: Optional[Decimal] = Field(default=None, ge=0)
-    original_price: Optional[Decimal] = Field(default=None, ge=0)
-    category_id: Optional[int] = None
+    price: Optional[Price] = None
+    original_price: Optional[Price] = None
+    category_id: Optional[RowId] = None
     sub_category: Optional[str] = Field(default=None, max_length=100)
-    room_ids: Optional[List[int]] = Field(default=None, max_length=50)
+    room_ids: Optional[List[RowId]] = Field(default=None, max_length=50)
     images: Optional[List[ProductImageInput]] = Field(default=None, max_length=50)
     in_stock: Optional[bool] = None
     price_on_request: Optional[bool] = None
@@ -146,6 +176,9 @@ class ProductUpdate(BaseModel):
     color: Optional[str] = Field(default=None, max_length=100)
     specs: Optional[Dict[str, Any]] = None
     translations: Optional[Dict[LanguageCode, ProductTranslationInput]] = None
+
+    _no_nul = model_validator(mode="before")(reject_nul)
+    _clean_sku = field_validator("sku", mode="before")(clean_sku)
 
     @field_validator("name", "slug", mode="before")
     @classmethod

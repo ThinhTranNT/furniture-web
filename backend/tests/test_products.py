@@ -684,3 +684,27 @@ async def test_saving_public_media_urls_keeps_the_stored_path(client: AsyncClien
         select(ProductImage.image_url).where(ProductImage.product_id == product["id"])
     )
     assert stored == "/media/products/a.jpg"
+
+
+@pytest.mark.asyncio
+async def test_invalid_values_are_rejected_instead_of_crashing(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    headers = {"X-Admin-Key": "test-key"}
+    for path in ("/api/products/99999999999", "/api/products?page=99999999999999999999"):
+        assert (await client.get(path)).status_code == 422
+    assert (await client.delete("/api/products/99999999999", headers=headers)).status_code == 422
+    assert (await client.get("/api/products/admin", headers={"X-Admin-Key": "é".encode("latin-1")})).status_code == 401
+    for fields in (
+        {"price": 10**16}, {"price": 99.5}, {"original_price": 99.5}, {"category_id": 10**11},
+        {"name": "a\x00b"}, {"specs": {"a": ["\x00"]}},
+    ):
+        body = {"name": "n", "slug": "bad", "price": 1, **fields}
+        assert (await client.post("/api/products", headers=headers, json=body)).status_code == 422, fields
+
+
+@pytest.mark.asyncio
+async def test_sku_is_trimmed_and_blank_sku_is_empty(client: AsyncClient, monkeypatch):
+    monkeypatch.setattr(settings, "ADMIN_API_KEY", "test-key")
+    assert (await _create(client, "sku-1", sku=" GH-1 "))["sku"] == "GH-1"
+    assert (await _create(client, "sku-2", sku=" "))["sku"] is None
+    assert (await _create(client, "sku-3", sku=""))["sku"] is None
