@@ -708,3 +708,12 @@ async def test_sku_is_trimmed_and_blank_sku_is_empty(client: AsyncClient, monkey
     assert (await _create(client, "sku-1", sku=" GH-1 "))["sku"] == "GH-1"
     assert (await _create(client, "sku-2", sku=" "))["sku"] is None
     assert (await _create(client, "sku-3", sku=""))["sku"] is None
+
+
+@pytest.mark.asyncio
+async def test_product_without_translation_does_not_break_the_catalogue(client: AsyncClient, db_session):
+    db_session.add(Product(name="Chưa dịch", slug="no-translation", price=1))
+    await db_session.commit()
+    response = await client.get("/api/products")
+    assert response.status_code == 200
+    assert "Chưa dịch" in [item["name"] for item in response.json()["items"]]

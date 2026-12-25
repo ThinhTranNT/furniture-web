@@ -296,9 +296,8 @@ class ProductResponse(ProductFields):
                 for variant in specs["variants"]
             ]
 
-        name = localized("name")
-        if not name:
-            raise ValueError(f"Product {product.id} has no valid Vietnamese translation")
+        # One incomplete row must not take the whole catalogue down.
+        name = localized("name") or product.name
 
         return cls(
             id=product.id,
