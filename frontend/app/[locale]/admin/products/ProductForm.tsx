@@ -6,6 +6,7 @@ import { SUB_CATEGORIES } from '@/lib/constants';
 import { EXTERNAL_IMAGE_HOSTS, isDisplayableImage } from '@/lib/image-hosts.mjs';
 import { applyVariantPrices, variantRows } from '@/lib/variant-prices.mjs';
 import { Category, LanguageCode, Product, ProductTranslation, Room } from '@/types/product';
+import PhotoField, { FormPhoto, storedPhoto } from './PhotoField';
 
 const LANGUAGES: { code: LanguageCode; label: string }[] = [
   { code: 'vi', label: 'Tiếng Việt' },
@@ -31,9 +32,9 @@ export default function ProductForm({
   onSave: (value: unknown) => void;
 }) {
   const [roomIds, setRoomIds] = useState(product?.rooms.map((room) => room.id) || []);
-  const [imageUrls, setImageUrls] = useState(
-    // The first line is the cover, so list the current cover first.
-    [...(product?.images || [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((image) => image.image_url).join('\n'),
+  const [photos, setPhotos] = useState<FormPhoto[]>(() =>
+    // The first photo is the cover, so list the current cover first.
+    [...(product?.images || [])].sort((a, b) => Number(b.is_primary) - Number(a.is_primary)).map((image) => storedPhoto(image.image_url)),
   );
   const [categoryId, setCategoryId] = useState(product?.category_id ? String(product.category_id) : '');
   const [subCategory, setSubCategory] = useState(product?.sub_category || '');
@@ -61,11 +62,16 @@ export default function ProductForm({
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const urls = imageUrls.split('\n').map((url) => url.trim()).filter(Boolean);
+    const form = new FormData(event.currentTarget);
+    const pasted = String(form.get('photo_urls') || '').split('\n').map((url) => url.trim()).filter(Boolean);
+    const urls = [...photos.map((photo) => photo.url || ''), ...pasted];
+    if (urls.includes('')) {
+      setImageError(photos.some((photo) => photo.error) ? 'Có ảnh chưa tải được. Hãy bấm “Thử lại” hoặc bỏ ảnh đó rồi lưu.' : 'Ảnh đang tải lên. Hãy đợi xong rồi lưu.');
+      return;
+    }
     const known = product?.images.map((image) => image.image_url) || [];
     const hidden = urls.find((url) => !known.includes(url) && !isDisplayableImage(url, process.env.NEXT_PUBLIC_MEDIA_ORIGIN));
     setImageError(hidden ? `Website không hiển thị được ảnh này: ${hidden}. Chỉ dùng ảnh từ máy chủ media của shop (/media/products/...) hoặc ${EXTERNAL_IMAGE_HOSTS.join(', ')}.` : '');
-    const form = new FormData(event.currentTarget);
     const edited = applyVariantPrices(product, (name) => form.get(name));
     setVariantErrors(edited.errors);
     const [invalidField] = Object.keys(edited.errors);
@@ -129,7 +135,7 @@ export default function ProductForm({
 
   const inputClass = 'w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-neutral-700 focus:ring-2 focus:ring-neutral-200';
   return (
-    <dialog ref={dialog} onCancel={(event) => { event.preventDefault(); requestClose(); }} onClose={onCancel} className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm" aria-labelledby="product-form-title">
+    <dialog ref={dialog} onCancel={(event) => { if (event.target !== event.currentTarget) return; event.preventDefault(); requestClose(); }} onClose={onCancel} className="m-0 h-full max-h-none w-full max-w-none overflow-y-auto bg-neutral-950/60 p-4 backdrop-blur-sm" aria-labelledby="product-form-title">
       <form onSubmit={submit} onChange={() => { changed.current = true; }} className="mx-auto my-4 max-w-5xl overflow-hidden rounded-2xl bg-neutral-50 shadow-2xl">
         <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-white px-6 py-4">
           <div>
@@ -212,7 +218,8 @@ export default function ProductForm({
 
           <section className="grid gap-4 rounded-2xl border bg-white p-5 lg:col-span-2">
             <h3 className="font-semibold">Hình ảnh và trạng thái</h3>
-            <label className="grid gap-1.5 text-sm font-medium">URL ảnh<textarea className={`${inputClass} min-h-28 resize-y font-mono text-xs`} value={imageUrls} onChange={(event) => setImageUrls(event.target.value)} placeholder="Mỗi dòng một ảnh; dòng đầu là ảnh đại diện" /></label>
+            <PhotoField photos={photos} setPhotos={setPhotos} onChanged={() => { changed.current = true; setImageError(''); }} disabled={busy} />
+            <label className="grid gap-1.5 text-sm font-medium">Thêm ảnh bằng URL<textarea name="photo_urls" className={`${inputClass} min-h-20 resize-y font-mono text-xs`} placeholder="Mỗi dòng một ảnh; được thêm vào sau các ảnh ở trên khi lưu" /></label>
             <div className="flex flex-wrap gap-5 text-sm">
               <label className="flex items-center gap-2"><input name="in_stock" type="checkbox" defaultChecked={product?.in_stock ?? true} /> Còn hàng</label>
               <label className="flex items-center gap-2"><input name="price_on_request" type="checkbox" defaultChecked={product?.price_on_request} /> Liên hệ để báo giá</label>

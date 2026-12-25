@@ -9,11 +9,12 @@ export default function AdminTabs() {
   const products = `/${useLocale()}/admin/products`;
   const tabs = [
     { href: products, label: 'Sản phẩm' },
+    { href: `${products}/photos`, label: 'Tải ảnh hàng loạt' },
     { href: `${products}/contact-clicks`, label: 'Lượt bấm liên hệ' },
   ];
 
   return (
-    <nav aria-label="Quản trị" className="mx-auto flex max-w-7xl gap-2 px-4 pt-6 sm:px-6 lg:px-8">
+    <nav aria-label="Quản trị" className="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pt-6 sm:px-6 lg:px-8">
       {tabs.map(({ href, label }) => {
         const current = pathname === href;
         return (

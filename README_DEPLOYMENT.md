@@ -110,6 +110,23 @@ Migration `002_contact_clicks` tạo bảng `contact_clicks`; role `furniture_ap
 - Giới hạn: 20 lượt/phút mỗi sản phẩm, 120 lượt/phút toàn web, 300 lượt/ngày cho mỗi sản phẩm + kênh + ngôn ngữ. Các giới hạn này làm chậm chứ không ngăn hẳn người cố tình bơm số; người đó cũng có thể chiếm hết hạn mức khiến lượt bấm thật bị bỏ qua.
 - Xóa sản phẩm sẽ xóa luôn lượt bấm của sản phẩm đó.
 
+### Tải ảnh từ trang quản trị
+
+Ảnh tải lên được lưu thẳng vào Cloudflare R2, không nằm trên VPS. Thêm vào `.env` (xem `.env.production.example`):
+
+| Tên | Giá trị |
+| --- | --- |
+| `R2_ACCOUNT_ID` | Account ID của Cloudflare |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2 API token chỉ có quyền *Object Read & Write* trên đúng bucket ảnh. Compose chuyển vào container dưới dạng secret file (`*_FILE`), không phải biến môi trường |
+| `R2_BUCKET` | Tên bucket |
+| `R2_PREFIX` | Thư mục trong bucket, mặc định `media/products`. **Phân biệt chữ hoa/thường** |
+
+- **Khi cập nhật từ bản cũ, phải thêm các dòng này vào `.env` trước khi deploy, kể cả khi để trống**; thiếu thì Compose dừng ngay và không đụng vào container đang chạy.
+- Để trống cả bốn giá trị đầu: nút tải ảnh báo chưa cấu hình, phần còn lại của trang quản trị vẫn chạy. Điền thiếu một phần: báo rõ tên giá trị còn thiếu.
+- File `<tên>` được lưu ở `R2_PREFIX/<tên>` và phải mở được tại `MEDIA_PUBLIC_BASE_URL/media/products/<tên>`. Dùng đúng `R2_PREFIX` đã dùng cho `backend/scripts/upload_product_images_to_r2.py`. Sau deploy, tải thử một ảnh, bấm Lưu rồi mở trang sản phẩm để kiểm tra.
+- Mỗi ảnh là một request `POST` tới trang admin. Rate limit/WAF ở Cloudflare cho `/*/admin/*` phải cho phép vài trăm `POST` trong vài phút từ một người, nếu không tải hàng loạt sẽ bị chặn giữa chừng (có thể bấm thử lại).
+- Bỏ hoặc thay ảnh, xóa sản phẩm, hay bấm Hủy sau khi chọn ảnh đều **không xóa file** trong R2. File thừa chỉ tốn dung lượng; không tự dọn vì cùng một ảnh có thể đang dùng ở chỗ khác.
+
 ## 5. Sao lưu và phục hồi
 
 Tạo backup định kỳ bằng script dùng role `furniture_owner`, tự lấy đúng `$POSTGRES_DB`, bỏ owner/ACL cũ và kiểm tra archive trước khi hoàn tất:

@@ -1,6 +1,5 @@
 import logging
 from contextlib import asynccontextmanager
-from pathlib import Path
 from fastapi import FastAPI, Request, Depends, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,7 +11,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 
 from app.core.config import settings
 from app.core.database import AsyncSessionLocal, engine, Base, get_db
-from app.routers import products_router, products_excel_router, categories_router, rooms_router, contact_clicks_router
+from app.routers import products_router, products_excel_router, product_photos_router, categories_router, rooms_router, contact_clicks_router
 from app.seed import seed_database
 
 # Register SQLite dialect fallbacks for in-memory / local dev
@@ -60,8 +59,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-media_dir = Path(settings.PRODUCT_MEDIA_DIR).resolve() if settings.PRODUCT_MEDIA_DIR else Path(__file__).resolve().parents[2] / "media" / "cleaned"
-app.mount("/media/products", StaticFiles(directory=media_dir, check_dir=False), name="product-media")
+app.mount("/media/products", StaticFiles(directory=settings.product_media_dir, check_dir=False), name="product-media")
 
 # CORS setup using configured origins list
 origins = settings.cors_origins
@@ -108,6 +106,7 @@ async def readiness_check(db: AsyncSession = Depends(get_db)):
 # Include routers
 app.include_router(products_router)
 app.include_router(products_excel_router)
+app.include_router(product_photos_router)
 app.include_router(categories_router)
 app.include_router(rooms_router)
 app.include_router(contact_clicks_router)

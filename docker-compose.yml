@@ -79,7 +79,8 @@ services:
       - postgres_app_password
       - admin_api_key
     volumes:
-      - ./media/cleaned:/media/cleaned:ro
+      # Writable: photos uploaded in the admin page are stored here. R2 is only used in production.
+      - ./media/cleaned:/media/cleaned
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

@@ -25,6 +25,15 @@ class Settings(BaseSettings):
     PRODUCT_MEDIA_DIR: str = ""
     MEDIA_PUBLIC_BASE_URL: str = ""
 
+    # Cloudflare R2 for uploaded photos; the same names as scripts/upload_product_images_to_r2.py.
+    R2_ACCOUNT_ID: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_ACCESS_KEY_ID_FILE: Optional[str] = None
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_SECRET_ACCESS_KEY_FILE: Optional[str] = None
+    R2_BUCKET: str = ""
+    R2_PREFIX: str = "media/products"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -51,6 +60,13 @@ class Settings(BaseSettings):
     @property
     def admin_api_key(self) -> str:
         return self._secret(self.ADMIN_API_KEY, self.ADMIN_API_KEY_FILE, "ADMIN_API_KEY")
+
+    @property
+    def product_media_dir(self) -> Path:
+        """The folder served at /media/products."""
+        if self.PRODUCT_MEDIA_DIR:
+            return Path(self.PRODUCT_MEDIA_DIR).resolve()
+        return Path(__file__).resolve().parents[3] / "media" / "cleaned"
 
     @property
     def async_database_url(self) -> str:

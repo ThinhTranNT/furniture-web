@@ -129,3 +129,18 @@ export interface ExcelPreview {
   /** Missing when there are errors or nothing to write. */
   fingerprint: string | null;
 }
+
+export interface PhotoMatches {
+  items: {
+    status: 'matched' | 'unmatched' | 'ambiguous';
+    sku: string | null;
+    /** -1 when the file name has no number. */
+    order: number;
+    message: string;
+    product_id: number | null;
+    product_name: string;
+    image_count: number;
+  }[];
+  /** Why photos cannot be stored at the moment, or ''. */
+  storage_problem: string;
+}

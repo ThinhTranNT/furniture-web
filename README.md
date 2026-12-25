@@ -61,6 +61,18 @@ Trong trang quản trị sản phẩm:
 - Giới hạn mỗi file: `.xlsx`, 1.500 dòng, 1,8 MB (Caddy chặn body trên 2 MB). Website có nhiều hơn thì xóa bớt dòng hoặc cột không sửa trước khi nhập.
 - File không chứa giá từng tùy chọn; sửa giá tùy chọn và đổi SKU đang có trong form từng sản phẩm.
 
+### Tải ảnh từ máy tính
+
+- **Trong form sản phẩm**: chọn hoặc kéo thả nhiều ảnh, đổi thứ tự, chọn ảnh chính, bỏ ảnh, hoặc dán URL như trước. Sản phẩm chỉ thay đổi khi bấm **Lưu sản phẩm**.
+- **Tab “Tải ảnh hàng loạt”**: chọn tối đa 500 ảnh đặt tên theo SKU: `SKU.jpg`, `SKU-1.jpg`, `SKU_2.png`. Ảnh không có số đứng trước, rồi tới số nhỏ (số có 1–3 chữ số). Website cho xem trước rồi mới tải.
+  - Tên file trùng nguyên một SKU thì luôn thuộc SKU đó: có cả SKU `SF` và `SF-1` thì `SF-1.jpg` là ảnh của `SF-1`, và bản xem trước có ghi chú. Tên có thể thuộc nhiều SKU, hoặc hai file cùng một vị trí, bị báo lỗi chứ không đoán.
+  - “Thêm vào ảnh đang có” giữ ảnh chính cũ. “Thay ảnh đang có” chỉ thay khi mọi ảnh của sản phẩm đó đã tải xong.
+  - Ảnh lỗi không ảnh hưởng ảnh đã lưu; bấm **Thử lại** để làm tiếp phần còn thiếu.
+- Nhận JPG, PNG, WebP. Trình duyệt thu nhỏ cạnh dài còn 2.000 px và xoay đúng chiều; server kiểm tra lại, mã hóa lại và bỏ vị trí GPS, thông tin máy ảnh. Mỗi sản phẩm tối đa 50 ảnh.
+- **HEIC của iPhone không được nhận**: đổi sang JPG, hoặc đặt iPhone ở Cài đặt → Camera → Định dạng → Tương thích nhất trước khi chụp.
+- Bỏ hoặc thay ảnh không xóa file đã lưu trong kho ảnh.
+- Nơi lưu: Cloudflare R2 nếu có cấu hình `R2_*`, nếu không thì thư mục `PRODUCT_MEDIA_DIR`. `docker-compose.yml` luôn dùng `./media/cleaned`; trên Linux, thư mục này phải cho user trong container ghi. Khi dùng thư mục local, `MEDIA_PUBLIC_BASE_URL` phải trỏ về chính backend.
+
 ## Kiểm thử
 
 Backend:
@@ -68,8 +80,10 @@ Backend:
 ```bash
 cd backend
 pytest
-pip-audit -r requirements.txt
+pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 ```
+
+`CVE-2026-137940` (Pillow, phép chia trong `ImageMath`) có ở mọi bản Pillow tới 13.0.0 và chưa có bản vá trên PyPI. Website không dùng `ImageMath` và chỉ mở JPEG, PNG, WebP nên không bị ảnh hưởng. Khi có bản Pillow mới hơn 13.0.0, hãy nâng cấp rồi bỏ `--ignore-vuln`.
 
 Frontend (`npm test` cần Node.js 22.18+):
 
@@ -99,6 +113,7 @@ npm audit --omit=dev
 - `POST /api/contact-clicks`: cộng một lượt bấm nút liên hệ vào tổng theo ngày; không lưu thông tin khách.
 - `/api/contact-clicks/admin`: xếp hạng sản phẩm theo lượt bấm, yêu cầu API key nội bộ.
 - `/api/products/admin/excel/*`: file mẫu, xuất, xem trước, nhập và xóa bằng Excel, yêu cầu API key nội bộ.
+- `/api/products/admin/photos`, `/match`, `/attach`: tải ảnh, ghép ảnh theo SKU và gắn vào sản phẩm, yêu cầu API key nội bộ.
 - `/api/products/admin` và `POST`/`PATCH`/`DELETE` trên `/api/products`: thao tác quản trị, yêu cầu API key nội bộ.
 
 Swagger chỉ bật khi backend chạy ở chế độ debug/development.
