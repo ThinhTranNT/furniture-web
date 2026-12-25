@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type MouseEvent, useState } from "react";
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
 import { ArrowLeft, CheckCircle2, MessageCircle, Send, Tag, XCircle } from "lucide-react";
@@ -10,6 +10,7 @@ import FavoriteButton from "@/components/FavoriteButton";
 import { useTranslations, useLocale } from "next-intl";
 import { TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 import { buildContactMessage, withPrefilledText } from "@/lib/contact-links.mjs";
+import { countContactClick } from "@/lib/contact-clicks.mjs";
 import ProductPrice from "@/components/ProductPrice";
 
 interface ProductDetailClientProps {
@@ -78,6 +79,20 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
     } catch {
       setZaloNotice("zalo_copy_failed");
     }
+  };
+
+  const countClicks = (channel: "whatsapp" | "telegram" | "zalo", onClick?: () => void) => {
+    const count = () => countContactClick({ productId: product.id, channel, language: locale });
+    return {
+      onClick: () => {
+        onClick?.();
+        count();
+      },
+      // A middle click also opens the chat, but browsers do not report it as a click.
+      onAuxClick: (event: MouseEvent) => {
+        if (event.button === 1) count();
+      },
+    };
   };
 
   return (
@@ -169,15 +184,15 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+              <a href={whatsappUrl} {...countClicks("whatsapp")} target="_blank" rel="noreferrer" className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
                 <MessageCircle className="h-4 w-4" />
                 {t("chat_whatsapp")}
               </a>
-              <a href={ZALO_URL} onClick={copyForZalo} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
+              <a href={ZALO_URL} {...countClicks("zalo", copyForZalo)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
                 <MessageCircle className="h-4 w-4" />
                 {t("chat_zalo")}
               </a>
-              <a href={telegramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600 transition-colors">
+              <a href={telegramUrl} {...countClicks("telegram")} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600 transition-colors">
                 <Send className="h-4 w-4" />
                 {t("chat_telegram")}
               </a>
@@ -305,15 +320,15 @@ export default function ProductDetailClient({ product, productUrl, relatedProduc
 
       <div data-contact-bar className="fixed inset-x-0 bottom-0 z-50 grid max-w-[100vw] grid-cols-3 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
         {zaloNotice && <p className="col-span-3 text-center text-xs text-neutral-700">{t(zaloNotice)}</p>}
-        <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+        <a href={whatsappUrl} {...countClicks("whatsapp")} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
           <MessageCircle className="h-4 w-4 shrink-0" />
           {t("chat_whatsapp")}
         </a>
-        <a href={ZALO_URL} onClick={copyForZalo} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+        <a href={ZALO_URL} {...countClicks("zalo", copyForZalo)} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
           <MessageCircle className="h-4 w-4 shrink-0" />
           {t("chat_zalo")}
         </a>
-        <a href={telegramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+        <a href={telegramUrl} {...countClicks("telegram")} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
           <Send className="h-4 w-4 shrink-0" />
           {t("chat_telegram")}
         </a>

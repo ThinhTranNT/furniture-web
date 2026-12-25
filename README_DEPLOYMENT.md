@@ -9,7 +9,9 @@ Chỉ dùng `docker-compose.prod.yml` trên VPS. File `docker-compose.yml` dành
 - Firewall chỉ mở SSH, `80/tcp` và `443/tcp`. PostgreSQL `5432`, frontend `3000` và backend `8000` không được public.
 - SSH dùng key; tắt đăng nhập root và mật khẩu sau khi xác nhận key hoạt động.
 
-Nếu dùng Cloudflare, bật proxy và tạo rate-limit/WAF rule cho các đường dẫn admin thực tế: `/vi/admin/*`, `/en/admin/*`, `/km/admin/*`; giới hạn riêng các request `POST`, `PATCH`, `DELETE` tới `/api/products*`. Server Actions gửi `POST` tới route trang admin, không chỉ tới `/_next/*`. Bắt đầu ở chế độ log/challenge, sau đó mới block khi đã chọn được ngưỡng phù hợp. Caddy giới hạn body 2 MiB nhưng không thay thế rate limiting ở edge.
+Nếu dùng Cloudflare, bật proxy và tạo rate-limit/WAF rule cho các đường dẫn admin thực tế: `/vi/admin/*`, `/en/admin/*`, `/km/admin/*`; giới hạn riêng các request `POST`, `PATCH`, `DELETE` tới `/api/products*`. Server Actions gửi `POST` tới route trang admin, không chỉ tới `/_next/*`. Bắt đầu ở chế độ log/challenge, sau đó mới block khi đã chọn được ngưỡng phù hợp. Nên giới hạn thêm `POST /api/contact-clicks` theo IP ở edge: ứng dụng cố ý không nhìn IP khách nên chỉ có giới hạn chung.
+
+Caddy giới hạn body 2 MiB nhưng không thay thế rate limiting ở edge.
 
 ## 2. Tạo cấu hình và secrets
 
@@ -98,6 +100,15 @@ curl -I https://YOUR_DOMAIN/
 ```
 
 Response phải có HSTS, `nosniff`, Referrer-Policy và Permissions-Policy; không được lộ `Server` hoặc `X-Powered-By`. CSP đang ở chế độ `Report-Only`: theo dõi vi phạm trước khi chuyển thành CSP cưỡng chế.
+
+### Đếm lượt bấm nút liên hệ
+
+Migration `002_contact_clicks` tạo bảng `contact_clicks`; role `furniture_app` tự có quyền nhờ default privileges trong `10-app-roles.sh`. Chạy `migrate` **trước** khi khởi động backend mới.
+
+- Chỉ lưu tổng theo sản phẩm, kênh, ngôn ngữ và ngày (giờ Campuchia). Caddy không ghi access log cho `/api/contact-clicks`. Ngoại lệ: khi backend không chạy, log lỗi của Caddy vẫn ghi IP của request bị lỗi, như với mọi đường dẫn khác.
+- Backend chỉ nhận lượt bấm có `Origin` nằm trong `BACKEND_CORS_ORIGINS`. Nếu giá trị này sai domain, web vẫn chạy bình thường nhưng **không đếm được gì**; sau deploy hãy bấm thử một nút và xem tab *Lượt bấm liên hệ*.
+- Giới hạn: 20 lượt/phút mỗi sản phẩm, 120 lượt/phút toàn web, 300 lượt/ngày cho mỗi sản phẩm + kênh + ngôn ngữ. Các giới hạn này làm chậm chứ không ngăn hẳn người cố tình bơm số; người đó cũng có thể chiếm hết hạn mức khiến lượt bấm thật bị bỏ qua.
+- Xóa sản phẩm sẽ xóa luôn lượt bấm của sản phẩm đó.
 
 ## 5. Sao lưu và phục hồi
 

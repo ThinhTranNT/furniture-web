@@ -5,5 +5,6 @@ from app.models.product_room import ProductRoom
 from app.models.product_image import ProductImage
 from app.models.product import Product
 from app.models.product_translation import ProductTranslation
+from app.models.contact_click import ContactClick
 
-__all__ = ["Base", "Category", "Room", "ProductRoom", "ProductImage", "Product", "ProductTranslation"]
+__all__ = ["Base", "Category", "Room", "ProductRoom", "ProductImage", "Product", "ProductTranslation", "ContactClick"]

@@ -2,6 +2,9 @@
 {$DOMAIN_NAME}, www.{$DOMAIN_NAME} {
 	log
 
+	# Click counts are anonymous: keep the visitor's IP address out of the access log too.
+	log_skip /api/contact-clicks
+
 	# Tự động điều hướng www.domain.com sang domain.com
 	@www header_regexp www Host ^www\.(.+)
 	handle @www {
