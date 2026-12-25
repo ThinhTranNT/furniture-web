@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Product, Room } from "@/types/product";
 import { ArrowLeft, CheckCircle2, MessageCircle, Send, Tag, XCircle } from "lucide-react";
@@ -7,15 +8,17 @@ import ProductGallery from "@/components/ProductGallery";
 import ProductGrid from "@/components/ProductGrid";
 import FavoriteButton from "@/components/FavoriteButton";
 import { useTranslations, useLocale } from "next-intl";
-import { TELEGRAM_URL, WHATSAPP_URL } from "@/lib/constants";
+import { TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
+import { buildContactMessage, withPrefilledText } from "@/lib/contact-links.mjs";
 import ProductPrice from "@/components/ProductPrice";
 
 interface ProductDetailClientProps {
   product: Product;
+  productUrl: string;
   relatedProducts: Product[];
 }
 
-export default function ProductDetailClient({ product, relatedProducts }: ProductDetailClientProps) {
+export default function ProductDetailClient({ product, productUrl, relatedProducts }: ProductDetailClientProps) {
   const t = useTranslations("product");
   const tFaq = useTranslations("faq");
   const tCat = useTranslations("categories");
@@ -55,6 +58,27 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
   const hiddenSpecKeys = ["sku", "variants", "price_on_request"];
   const visibleSpecs = Object.entries(product.specs || {}).filter(([key]) => !hiddenSpecKeys.includes(key));
   const faqKeys = ["delivery", "installation", "warranty", "customization", "payment", "lead_time"] as const;
+
+  const sku = product.sku?.trim();
+  const contactMessage = buildContactMessage([
+    t("contact_message"),
+    product.name,
+    sku ? t("contact_sku", { sku }) : null,
+    productUrl,
+  ]);
+  const whatsappUrl = withPrefilledText(WHATSAPP_URL, contactMessage);
+  const telegramUrl = withPrefilledText(TELEGRAM_URL, contactMessage);
+
+  // Zalo documents no way to prefill a zalo.me chat, so copy it and let the link open the chat either way.
+  const [zaloNotice, setZaloNotice] = useState<"zalo_copied" | "zalo_copy_failed" | null>(null);
+  const copyForZalo = async () => {
+    try {
+      await navigator.clipboard.writeText(contactMessage);
+      setZaloNotice("zalo_copied");
+    } catch {
+      setZaloNotice("zalo_copy_failed");
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 lg:pb-10 space-y-12">
@@ -145,14 +169,21 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
+              <a href={whatsappUrl} target="_blank" rel="noreferrer" className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-3 text-sm font-semibold text-white hover:bg-brand-600 transition-colors">
                 <MessageCircle className="h-4 w-4" />
-                {t("call_now")}
+                {t("chat_whatsapp")}
               </a>
-              <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600 transition-colors">
+              <a href={ZALO_URL} onClick={copyForZalo} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
+                <MessageCircle className="h-4 w-4" />
+                {t("chat_zalo")}
+              </a>
+              <a href={telegramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-white hover:bg-sky-600 transition-colors">
                 <Send className="h-4 w-4" />
                 {t("chat_telegram")}
               </a>
+              <p role="status" className="col-span-2 text-xs leading-relaxed text-neutral-500">
+                {t(zaloNotice ?? "zalo_hint")}
+              </p>
               <Link href={`/${locale}/about#contact`} className="col-span-2 rounded-xl border border-neutral-300 px-4 py-3 text-center text-sm font-semibold text-neutral-800 hover:border-brand-400 hover:text-brand-700 transition-colors">
                 {t("request_consultation")}
               </Link>
@@ -272,13 +303,18 @@ export default function ProductDetailClient({ product, relatedProducts }: Produc
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-2 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
-        <a href={WHATSAPP_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-3 text-sm font-semibold text-white">
-          <MessageCircle className="h-4 w-4" />
-          {t("call_now")}
+      <div className="fixed inset-x-0 bottom-0 z-50 grid max-w-[100vw] grid-cols-3 gap-2 border-t border-neutral-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+        {zaloNotice && <p className="col-span-3 text-center text-xs text-neutral-700">{t(zaloNotice)}</p>}
+        <a href={whatsappUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          {t("chat_whatsapp")}
         </a>
-        <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-3 text-sm font-semibold text-white">
-          <Send className="h-4 w-4" />
+        <a href={ZALO_URL} onClick={copyForZalo} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+          <MessageCircle className="h-4 w-4 shrink-0" />
+          {t("chat_zalo")}
+        </a>
+        <a href={telegramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-2 py-2.5 text-xs leading-tight font-semibold text-white">
+          <Send className="h-4 w-4 shrink-0" />
           {t("chat_telegram")}
         </a>
       </div>

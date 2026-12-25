@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getProductById, getProducts } from "@/lib/api";
+import { requestOrigin } from "@/lib/contact-links.mjs";
 import { Product } from "@/types/product";
 import ProductDetailClient from "./ProductDetailClient";
 
@@ -51,5 +53,8 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
     }
   }
 
-  return <ProductDetailClient product={product} relatedProducts={relatedProducts} />;
+  // Built on the server so the HTML and the hydrated page carry the same link.
+  const productUrl = `${requestOrigin(await headers())}/${locale}/product/${product.id}`;
+
+  return <ProductDetailClient product={product} productUrl={productUrl} relatedProducts={relatedProducts} />;
 }
