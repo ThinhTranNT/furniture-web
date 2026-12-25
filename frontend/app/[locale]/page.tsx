@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import HeroSection from "@/components/HeroSection";
 import RoomSection from "@/components/RoomSection";
 import CategorySection from "@/components/CategorySection";
@@ -8,9 +9,14 @@ import { ArrowRight, MessageCircle, MessagesSquare, Ruler, ShieldCheck, Sparkles
 import Link from "next/link";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
+import { pageLinks } from "@/lib/metadata";
 import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 export const revalidate = 0;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  return { alternates: pageLinks((await params).locale, "") };
+}
 
 export default async function HomePage({
   params,

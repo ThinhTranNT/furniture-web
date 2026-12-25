@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Clock3, Mail, MapPin, MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { pageLinks } from "@/lib/metadata";
 import { CONTACT_EMAIL, PHONE_DISPLAY, TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
-  return { title: `${t("title")} | GOLDEN OCEAN`, description: t("intro") };
+  return { title: `${t("title")} | GOLDEN OCEAN`, description: t("intro"), alternates: pageLinks(locale, "/about") };
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {

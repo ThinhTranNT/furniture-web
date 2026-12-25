@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { getTranslations } from "next-intl/server";
 import { getProductById, getProducts } from "@/lib/api";
+import { isProductId } from "@/lib/catalog-params.mjs";
+import { pageLinks } from "@/lib/metadata";
 import { requestOrigin } from "@/lib/contact-links.mjs";
 import { Product } from "@/types/product";
 import ProductDetailClient from "./ProductDetailClient";
 
 export const revalidate = 0;
-const getProduct = cache(getProductById);
+const getProduct = cache((id: string, locale: string) => (isProductId(id) ? getProductById(id, locale) : null));
 
 interface ProductDetailPageProps {
   params: Promise<{
@@ -24,10 +27,17 @@ function productLocale(locale: string) {
 export async function generateMetadata({ params }: ProductDetailPageProps): Promise<Metadata> {
   const { id, locale } = await params;
   const product = await getProduct(id, productLocale(locale));
-  if (!product) return {};
+  if (!product) {
+    const t = await getTranslations({ locale, namespace: "empty" });
+    return { title: `${t("title")} | GOLDEN OCEAN` };
+  }
+  const title = product.seo_title || `${product.name} | GOLDEN OCEAN`;
+  const description = product.seo_description || product.short_description || product.description || undefined;
   return {
-    title: product.seo_title || `${product.name} | GOLDEN OCEAN`,
-    description: product.seo_description || product.short_description || product.description || undefined,
+    title,
+    description,
+    alternates: pageLinks(locale, `/product/${product.id}`),
+    openGraph: { siteName: "GOLDEN OCEAN", title, description, images: [product.primary_image_url] },
   };
 }
 

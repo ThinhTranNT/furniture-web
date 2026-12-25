@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { pageLinks } from "@/lib/metadata";
 import { WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
 
 const images = ["kitchen.jpg", "bedroom.jpg", "dining.jpg", "kitchen-dark.jpg", "bedroom-wide.jpg", "kitchen-light.jpg", "open-space.jpg", "bedroom-detail.jpg"];
@@ -9,7 +10,7 @@ const images = ["kitchen.jpg", "bedroom.jpg", "dining.jpg", "kitchen-dark.jpg", 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "interior_design" });
-  return { title: t("meta_title"), description: t("meta_description") };
+  return { title: t("meta_title"), description: t("meta_description"), alternates: pageLinks(locale, "/interior-design") };
 }
 
 export default async function InteriorDesignPage({ params }: { params: Promise<{ locale: string }> }) {

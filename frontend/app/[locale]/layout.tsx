@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
 import Navbar from "@/components/Navbar";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
 import { CONTACT_EMAIL, PHONE_DISPLAY, TELEGRAM_URL, WHATSAPP_URL, ZALO_URL } from "@/lib/constants";
+import { requestOrigin } from "@/lib/contact-links.mjs";
+import { isLocale } from "@/i18n/request";
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
@@ -21,9 +25,11 @@ export async function generateMetadata({
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
+    metadataBase: new URL(requestOrigin(await headers())),
     title: t("title"),
     description: t("description"),
-    icons: { icon: "/Golden_Ocean.png", apple: "/Golden_Ocean.png" },
+    icons: { icon: "/icon.png", apple: "/apple-icon.png" },
+    openGraph: { siteName: "GOLDEN OCEAN", images: ["/designer/dining.jpg"] },
   };
 }
 
@@ -35,6 +41,8 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  // Files that do not exist (/foo.txt) skip the language redirect and arrive here as a "locale".
+  if (!isLocale(locale)) notFound();
   const messages = await getMessages({ locale });
   const tFooter = await getTranslations({ locale, namespace: "footer" });
 
