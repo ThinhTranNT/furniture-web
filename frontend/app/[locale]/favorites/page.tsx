@@ -24,17 +24,11 @@ export default function FavoritesPage() {
 
   const loadFavorites = useCallback(async () => {
     const ids = getFavoriteProductIds();
-    setLoading(true);
-    setError(false);
-
-    try {
-      const results = await Promise.all(ids.map((id) => getProductById(id, locale)));
-      setProducts(results.filter((product): product is Product => product !== null));
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
+    // One product that fails to load must not hide the others.
+    const results = await Promise.allSettled(ids.map((id) => getProductById(id, locale)));
+    setProducts(results.flatMap((result) => (result.status === "fulfilled" && result.value ? [result.value] : [])));
+    setError(results.some((result) => result.status === "rejected"));
+    setLoading(false);
   }, [locale]);
 
   useEffect(() => {
@@ -52,7 +46,7 @@ export default function FavoritesPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="mb-2 flex items-center gap-2 text-rose-600">
@@ -85,10 +79,11 @@ export default function FavoritesPage() {
 
       {loading ? (
         <ProductSkeleton count={4} />
-      ) : error ? (
-        <ErrorState onRetry={loadFavorites} message={t("load_error")} />
-      ) : products.length > 0 ? (
-        <ProductGrid products={products} />
+      ) : error || products.length > 0 ? (
+        <>
+          {error && <ErrorState onRetry={loadFavorites} message={t("load_error")} />}
+          <ProductGrid products={products} />
+        </>
       ) : (
         <div className="mx-auto my-12 max-w-lg rounded-2xl border border-neutral-200 bg-white p-12 text-center shadow-sm">
           <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-rose-50 text-rose-500">
@@ -104,6 +99,6 @@ export default function FavoritesPage() {
           </Link>
         </div>
       )}
-    </main>
+    </div>
   );
 }
