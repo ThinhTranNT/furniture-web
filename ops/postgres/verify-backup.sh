@@ -23,8 +23,10 @@ docker run --detach --name "$container" \
     --volume "$backup_path:/backup.dump:ro" \
     "$postgres_image" >/dev/null
 
+# The image first runs a temporary server that only listens on the socket, then
+# restarts. Ask over TCP so that only the final server counts as ready.
 attempt=0
-until docker exec "$container" pg_isready --username postgres --dbname postgres >/dev/null 2>&1; do
+until docker exec "$container" pg_isready --host 127.0.0.1 --username postgres --dbname postgres >/dev/null 2>&1; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 30 ]; then
         echo "Temporary PostgreSQL did not become ready" >&2
