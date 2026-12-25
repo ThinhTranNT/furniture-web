@@ -38,7 +38,7 @@ export default function ProductCard({ product }: ProductCardProps) {
       : "";
 
   return (
-    <div className="group bg-white rounded-2xl border border-neutral-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full">
+    <div className="group relative bg-white rounded-2xl border border-neutral-200/80 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-full">
       {/* Image Container */}
       <div className="relative w-full aspect-[4/3] bg-neutral-100 overflow-hidden">
         <Image
@@ -49,7 +49,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
         />
 
-        <div className="absolute bottom-3 right-3">
+        <div className="absolute bottom-3 right-3 z-10">
           <FavoriteButton productId={product.id} />
         </div>
 
@@ -98,7 +98,10 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           {/* Name */}
           <h3 className="font-semibold text-neutral-900 text-base line-clamp-1 group-hover:text-brand-600 transition-colors">
-            {product.name}
+            {/* Stretched over the whole card, so the photo opens the product too. */}
+            <Link href={`/${locale}/product/${product.id}`} className="after:absolute after:inset-0">
+              {product.name}
+            </Link>
           </h3>
 
           {/* Description */}

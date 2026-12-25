@@ -97,10 +97,11 @@ export default function ProductFilters({
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         {/* Category Select */}
         <div className="relative">
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
+          <label htmlFor="filter-category" className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
             {t("category")}
           </label>
           <select
+            id="filter-category"
             value={category}
             onChange={(e) => handleCategoryChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
@@ -116,10 +117,11 @@ export default function ProductFilters({
 
         {/* Room Select */}
         <div className="relative">
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
+          <label htmlFor="filter-room" className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
             {t("room")}
           </label>
           <select
+            id="filter-room"
             value={room}
             onChange={(e) => handleRoomChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
@@ -135,10 +137,11 @@ export default function ProductFilters({
 
         {/* Sub-Category Select */}
         <div className="relative">
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
+          <label htmlFor="filter-sub_category" className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
             {t("sub_category")}
           </label>
           <select
+            id="filter-sub_category"
             value={subCategory}
             onChange={(e) => handleSubCategoryChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"
@@ -154,10 +157,11 @@ export default function ProductFilters({
 
         {/* Sort Select */}
         <div className="relative">
-          <label className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
+          <label htmlFor="filter-sort" className="block text-[10px] font-semibold uppercase tracking-wider text-neutral-400 mb-0.5">
             {t("sort")}
           </label>
           <select
+            id="filter-sort"
             value={sort}
             onChange={(e) => handleSortChange(e.target.value)}
             className="w-full py-2 px-2.5 bg-neutral-50 border border-neutral-200 focus:border-neutral-900 rounded-lg text-xs font-medium text-neutral-800 outline-none transition-all cursor-pointer"

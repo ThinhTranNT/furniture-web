@@ -92,7 +92,7 @@ export default function ProductGallery({
                 key={idx}
                 type="button"
                 onClick={() => setSelectedImage(imgUrl)}
-                className={`relative aspect-square rounded-xl overflow-hidden bg-neutral-100 border-2 transition-all duration-200 focus:outline-none ${
+                className={`relative aspect-square rounded-xl overflow-hidden bg-neutral-100 border-2 transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 ${
                   isSelected
                     ? "border-brand-600 ring-2 ring-brand-600/30 scale-95 shadow-md"
                     : "border-neutral-200 hover:border-neutral-400 opacity-70 hover:opacity-100"
