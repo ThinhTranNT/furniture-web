@@ -1,10 +1,11 @@
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.product import Product
 from app.models.product_image import ProductImage
+from app.models.product_scope import CURRENT, EVERY, TRASH
 from app.schemas.product import ProductImageInput
 from app.schemas.product_photo import MAX_PRODUCT_PHOTOS, PhotoAttach
 from app.services import photo_storage
@@ -38,13 +39,22 @@ async def match_files(db: AsyncSession, names: list[str]) -> list[dict]:
     image_count = (
         select(func.count(ProductImage.id)).where(ProductImage.product_id == Product.id).scalar_subquery()
     )
+    # Trashed SKUs take part, because they are still reserved: when SF-1 is in the trash,
+    # SF-1.jpg must not quietly become photo 1 of SF.
     rows = await db.execute(
-        select(Product.id, Product.sku, Product.name, image_count).where(Product.sku.is_not(None))
+        select(Product.id, Product.sku, Product.name, image_count, Product.trashed_at)
+        .where(Product.sku.is_not(None)).execution_options(**EVERY)
     )
-    products = {sku: (product_id, name, count) for product_id, sku, name, count in rows if sku.strip()}
+    products = {sku: rest for sku, *rest in ((row[1], row[0], *row[2:]) for row in rows) if sku.strip()}
     result = []
     for match in match_names(names, list(products)):
-        product_id, name, count = products[match.sku] if match.sku else (None, "", 0)
+        product_id, name, count, trashed_at = products[match.sku] if match.sku else (None, "", 0, None)
+        if trashed_at:
+            product_id, count = None, 0
+            match = match._replace(
+                status="in_trash",
+                message=f"SKU {match.sku} đang ở Thùng rác (sản phẩm “{name}”). Hãy khôi phục sản phẩm rồi chọn lại ảnh.",
+            )
         result.append({**match._asdict(), "product_id": product_id, "product_name": name, "image_count": count})
     return result
 
@@ -52,9 +62,15 @@ async def match_files(db: AsyncSession, names: list[str]) -> list[dict]:
 async def attach_photos(db: AsyncSession, data: PhotoAttach) -> int | None:
     """Add or replace a product's photos. Sending the same photos again changes nothing."""
     # Lock first, so two saves cannot both start from the same old list.
-    if not await db.scalar(select(Product.id).where(Product.id == data.product_id).with_for_update()):
+    if db.get_bind().dialect.name == "postgresql":
+        # Wait for a bulk action here, before holding any row it needs; otherwise the two can deadlock.
+        await db.execute(text("LOCK TABLE products IN ROW EXCLUSIVE MODE"))
+    wanted = select(Product.id).where(Product.id == data.product_id)
+    if not await db.scalar(wanted.with_for_update().execution_options(**CURRENT)):
+        if await db.scalar(wanted.execution_options(**TRASH)):
+            raise PhotoConflict(f"Sản phẩm có SKU {data.sku} đã vào Thùng rác sau khi xem trước. Hãy khôi phục sản phẩm rồi thử lại.")
         return None
-    product = await ProductService.get_product_by_id(db, data.product_id)
+    product = await ProductService.get_admin_product(db, data.product_id)
     if product.sku != data.sku:
         raise PhotoConflict("SKU của sản phẩm đã đổi sau khi xem trước. Hãy chọn lại ảnh để kiểm tra lại.")
     urls = list(data.urls)

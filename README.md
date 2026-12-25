@@ -83,10 +83,11 @@ Trong trang quản trị sản phẩm:
 - **Tab “Tải ảnh hàng loạt”**: chọn tối đa 500 ảnh đặt tên theo SKU: `SKU.jpg`, `SKU-1.jpg`, `SKU_2.png`. Ảnh không có số đứng trước, rồi tới số nhỏ (số có 1–3 chữ số). Website cho xem trước rồi mới tải.
   - Tên file trùng nguyên một SKU thì luôn thuộc SKU đó: có cả SKU `SF` và `SF-1` thì `SF-1.jpg` là ảnh của `SF-1`, và bản xem trước có ghi chú. Tên có thể thuộc nhiều SKU, hoặc hai file cùng một vị trí, bị báo lỗi chứ không đoán.
   - “Thêm vào ảnh đang có” giữ ảnh chính cũ. “Thay ảnh đang có” chỉ thay khi mọi ảnh của sản phẩm đó đã tải xong.
+  - SKU đang ở Thùng rác không nhận ảnh, và bản xem trước nói rõ; khôi phục sản phẩm rồi chọn lại ảnh. Sản phẩm đang ẩn vẫn nhận ảnh.
   - Ảnh lỗi không ảnh hưởng ảnh đã lưu; bấm **Thử lại** để làm tiếp phần còn thiếu.
 - Nhận JPG, PNG, WebP. Trình duyệt thu nhỏ cạnh dài còn 2.000 px và xoay đúng chiều; server kiểm tra lại, mã hóa lại và bỏ vị trí GPS, thông tin máy ảnh. Mỗi sản phẩm tối đa 50 ảnh.
 - **HEIC của iPhone không được nhận**: đổi sang JPG, hoặc đặt iPhone ở Cài đặt → Camera → Định dạng → Tương thích nhất trước khi chụp.
-- Bỏ hoặc thay ảnh không xóa file đã lưu trong kho ảnh.
+- Bỏ hoặc thay ảnh, và cả xóa vĩnh viễn sản phẩm, không xóa file đã lưu trong kho ảnh.
 - Nơi lưu: Cloudflare R2 nếu có cấu hình `R2_*`, nếu không thì thư mục `PRODUCT_MEDIA_DIR`. `docker-compose.yml` luôn dùng `./media/cleaned`; trên Linux, thư mục này phải cho user trong container ghi. Khi dùng thư mục local, `MEDIA_PUBLIC_BASE_URL` phải trỏ về chính backend.
 
 ## Kiểm thử

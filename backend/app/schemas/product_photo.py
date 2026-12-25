@@ -21,7 +21,7 @@ class PhotoNames(BaseModel):
 
 
 class PhotoMatch(BaseModel):
-    status: Literal["matched", "unmatched", "ambiguous"]
+    status: Literal["matched", "unmatched", "ambiguous", "in_trash"]
     sku: str | None
     order: int
     message: str

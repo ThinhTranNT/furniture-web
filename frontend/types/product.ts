@@ -162,7 +162,7 @@ export interface ExcelPreview {
 
 export interface PhotoMatches {
   items: {
-    status: 'matched' | 'unmatched' | 'ambiguous';
+    status: 'matched' | 'unmatched' | 'ambiguous' | 'in_trash';
     sku: string | null;
     /** -1 when the file name has no number. */
     order: number;

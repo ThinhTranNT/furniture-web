@@ -9,7 +9,7 @@ import { LOST, shrinkAndUpload } from '../upload-photo';
 
 type Mode = 'add' | 'replace';
 type Problem = { name: string; message: string };
-type Plan = { products: BatchProduct[]; ambiguous: Problem[]; unmatched: Problem[]; refused: Problem[]; notes: Problem[]; storageProblem: string };
+type Plan = { products: BatchProduct[]; ambiguous: Problem[]; inTrash: Problem[]; unmatched: Problem[]; refused: Problem[]; notes: Problem[]; storageProblem: string };
 
 const number = (value: number) => value.toLocaleString('vi-VN');
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold disabled:opacity-50';
@@ -73,7 +73,7 @@ export default function BulkPhotos() {
       if (message) refused.push({ name: file.name, message });
       return !message;
     });
-    const empty: Plan = { products: [], ambiguous: [], unmatched: [], refused, notes: [], storageProblem: '' };
+    const empty: Plan = { products: [], ambiguous: [], inTrash: [], unmatched: [], refused, notes: [], storageProblem: '' };
     if (!usable.length) return setPlan(empty);
 
     setWorking('matching');
@@ -86,6 +86,7 @@ export default function BulkPhotos() {
       ...empty,
       products: groupByProduct(usable, items),
       ambiguous: listed('ambiguous'),
+      inTrash: listed('in_trash'),
       unmatched: listed('unmatched'),
       notes: listed('matched').filter((item) => item.message),
       storageProblem: storage_problem,
@@ -147,14 +148,15 @@ export default function BulkPhotos() {
       {plan && (
         <section className="mt-5 grid gap-5 rounded-2xl border bg-white p-5 text-sm shadow-sm" aria-labelledby="photo-plan">
           <h2 id="photo-plan" ref={heading} tabIndex={-1} className="font-semibold outline-none">{started ? 'Kết quả' : 'Xem trước (chưa tải gì)'}</h2>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {([['Khớp', counts.total], ['Không khớp', plan.unmatched.length], ['Không rõ sản phẩm', plan.ambiguous.length], ['File không dùng được', plan.refused.length]] as const).map(([label, value], index) => (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {([['Khớp', counts.total], ['Không khớp', plan.unmatched.length], ['SKU ở Thùng rác', plan.inTrash.length], ['Không rõ sản phẩm', plan.ambiguous.length], ['File không dùng được', plan.refused.length]] as const).map(([label, value], index) => (
               <div key={label} className="rounded-xl bg-neutral-50 px-3 py-2"><dt className="text-xs text-neutral-500">{label}</dt><dd className={`text-xl font-bold ${index && value ? 'text-red-700' : ''}`}>{number(value)}</dd></div>
             ))}
           </dl>
           {plan.storageProblem && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 font-medium text-red-700">{plan.storageProblem}</p>}
 
           <Problems title="Không rõ thuộc sản phẩm nào, sẽ bỏ qua" items={plan.ambiguous} />
+          <Problems title="SKU đang ở Thùng rác, sẽ bỏ qua" items={plan.inTrash} />
           <Problems title="Không khớp SKU nào, sẽ bỏ qua" items={plan.unmatched} />
           <Problems title="File không dùng được, sẽ bỏ qua" items={plan.refused} />
           <Problems title="Nên kiểm tra lại" items={plan.notes} />

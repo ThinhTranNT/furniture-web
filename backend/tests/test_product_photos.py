@@ -324,3 +324,71 @@ async def test_failed_save_keeps_the_old_photos(client, product, db_session, mon
     monkeypatch.setattr(photo_service.ProductService, "replace_images", broken)
     assert (await attach(client, product, [url(1)], "replace")).status_code == 409
     assert await stored(db_session, product) == before
+
+
+# --- hidden and trashed products ---
+
+@pytest.mark.asyncio
+async def test_a_trashed_sku_is_named_and_never_matched(client, product, db_session):
+    second = await db_session.scalar(select(Product).where(Product.id != product).order_by(Product.id))
+    second.sku = "SF-01-2"
+    await db_session.commit()
+    names = ["SF-01-2.jpg", "sf-01-2_3.jpg", "SF-01-1.jpg"]
+
+    async def matched():
+        items = (await client.post(f"{BASE}/match", json={"names": names}, headers=KEY)).json()["items"]
+        return [(item["status"], item["sku"], item["product_id"]) for item in items], items[0]["message"]
+
+    assert (await matched())[0] == [("matched", "SF-01-2", second.id), ("matched", "SF-01-2", second.id), ("matched", "SF-01", product)]
+    await client.delete(f"/api/products/{second.id}", headers=KEY)
+    statuses, message = await matched()
+    # SF-01-2.jpg could also be read as photo 2 of SF-01: it must not end up there.
+    assert statuses == [("in_trash", "SF-01-2", None), ("in_trash", "SF-01-2", None), ("matched", "SF-01", product)]
+    assert message.startswith(f"SKU SF-01-2 đang ở Thùng rác (sản phẩm “{second.name}”)")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", ["add", "replace"])
+async def test_a_product_trashed_after_the_preview_is_refused(client, product, db_session, mode):
+    before = await stored(db_session, product)
+    await client.delete(f"/api/products/{product}", headers=KEY)
+    refused = await attach(client, product, [url(1)], mode)
+    assert refused.status_code == 409 and "SKU SF-01 đã vào Thùng rác" in refused.json()["detail"]
+    assert await stored(db_session, product) == before
+
+
+@pytest.mark.asyncio
+async def test_hidden_products_still_get_photos(client, product, db_session):
+    await client.patch(f"/api/products/{product}", json={"is_hidden": True}, headers=KEY)
+    [item] = (await client.post(f"{BASE}/match", json={"names": ["SF-01.jpg"]}, headers=KEY)).json()["items"]
+    assert (item["status"], item["product_id"], item["image_count"]) == ("matched", product, 1)
+    assert (await attach(client, product, [url(1)])).json() == {"image_count": 2}
+    assert (await client.get(f"/api/products/{product}")).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_photos_and_the_hidden_flag_are_saved_together(client, media):
+    address = (await upload(client, photo())).json()["url"]
+    data = {"name": "Ghế", "slug": "ghe", "price": 5, "images": [{"image_url": address, "is_primary": True}], "is_hidden": True}
+    created = await client.post("/api/products", json=data, headers=KEY)
+    assert created.status_code == 201 and created.json()["is_hidden"] is True
+    other = (await upload(client, photo(color="blue"))).json()["url"]
+    changed = await client.patch(f"/api/products/{created.json()['id']}", headers=KEY, json={
+        "images": [{"image_url": other, "is_primary": True}, {"image_url": address}], "is_hidden": False,
+    })
+    assert changed.json()["is_hidden"] is False
+    assert {image["image_url"].removeprefix(settings.MEDIA_PUBLIC_BASE_URL) for image in changed.json()["images"]} == {address, other}
+
+
+@pytest.mark.asyncio
+async def test_erasing_a_product_leaves_photo_files_alone(client, product, db_session, media):
+    address = (await upload(client, photo())).json()["url"]
+    file = media / address.rpartition("/")[2]
+    content = file.read_bytes()
+    await attach(client, product, [address], "replace")
+    await client.delete(f"/api/products/{product}", headers=KEY)
+    request = {"action": "erase", "ids": [product]}
+    shown = (await client.post("/api/products/admin/bulk/preview", json=request, headers=KEY)).json()
+    erased = await client.post("/api/products/admin/bulk/apply", json={**request, "fingerprint": shown["fingerprint"]}, headers=KEY)
+    assert erased.json() == {"count": 1} and await stored(db_session, product) == []
+    assert file.read_bytes() == content
