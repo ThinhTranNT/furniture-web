@@ -13,6 +13,7 @@ export interface ContactClickReport {
     product_id: number;
     name: string;
     sku: string | null;
+  is_hidden: boolean;
     whatsapp: number;
     telegram: number;
     zalo: number;

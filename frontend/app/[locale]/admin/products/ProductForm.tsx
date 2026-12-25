@@ -27,7 +27,7 @@ export default function ProductForm({
   categories: Category[];
   rooms: Room[];
   busy: boolean;
-  error: string;
+  error: React.ReactNode;
   onCancel: () => void;
   onSave: (value: unknown) => void;
 }) {
@@ -130,6 +130,7 @@ export default function ProductForm({
       is_new: form.has('is_new'),
       is_featured: form.has('is_featured'),
       is_best_seller: form.has('is_best_seller'),
+      is_hidden: form.has('is_hidden'),
     });
   }
 
@@ -226,6 +227,7 @@ export default function ProductForm({
               <label className="flex items-center gap-2"><input name="is_new" type="checkbox" defaultChecked={product?.is_new} /> Mới</label>
               <label className="flex items-center gap-2"><input name="is_featured" type="checkbox" defaultChecked={product?.is_featured} /> Nổi bật</label>
               <label className="flex items-center gap-2"><input name="is_best_seller" type="checkbox" defaultChecked={product?.is_best_seller} /> Bán chạy</label>
+              <label className="flex items-center gap-2"><input name="is_hidden" type="checkbox" defaultChecked={product?.is_hidden} /> Ẩn khỏi website</label>
             </div>
           </section>
         </div>

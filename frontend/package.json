@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit --incremental false",
-    "test": "node lib/admin-auth.test.mjs && node lib/admin-errors.test.mjs && node lib/contact-links.test.mjs && node lib/contact-clicks.test.mjs && node lib/catalog-params.test.mjs && node lib/variant-prices.test.mjs && node lib/excel-upload.test.mjs && node lib/photo-files.test.mjs && node next.config.test.mjs && node proxy.test.mjs"
+    "test": "node lib/admin-auth.test.mjs && node lib/admin-errors.test.mjs && node lib/contact-links.test.mjs && node lib/contact-clicks.test.mjs && node lib/catalog-params.test.mjs && node lib/variant-prices.test.mjs && node lib/excel-upload.test.mjs && node lib/bulk-selection.test.mjs && node lib/photo-files.test.mjs && node next.config.test.mjs && node proxy.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.378.0",

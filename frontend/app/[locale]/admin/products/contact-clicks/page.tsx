@@ -58,7 +58,9 @@ export default async function ContactClicksPage({
                   <tr key={item.product_id} className="hover:bg-neutral-50">
                     <td className="px-4 py-3 text-neutral-500">{index + 1}</td>
                     <td className="px-4 py-3">
-                      <Link href={`/${locale}/product/${item.product_id}`} prefetch={false} className="font-semibold text-neutral-900 hover:underline">{item.name}</Link>
+                      {item.is_hidden
+                        ? <span className="font-semibold text-neutral-900">{item.name} <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Đang ẩn</span></span>
+                        : <Link href={`/${locale}/product/${item.product_id}`} prefetch={false} className="font-semibold text-neutral-900 hover:underline">{item.name}</Link>}
                       <p className="mt-0.5 text-xs text-neutral-400">#{item.product_id} · {item.sku || 'Chưa có SKU'}</p>
                     </td>
                     {CHANNELS.map(({ key }) => <td key={key} className={`px-4 py-3 text-right tabular-nums ${key === 'total' ? 'font-semibold' : ''}`}>{number(item[key])}</td>)}
@@ -79,7 +81,7 @@ export default async function ContactClicksPage({
       </div>
 
       <p className="mt-4 text-sm leading-relaxed text-neutral-500">
-        Đây là số lần khách bấm nút trên trang sản phẩm, không phải số khách hay số tin nhắn đã gửi. Khi xóa một sản phẩm, lượt bấm của sản phẩm đó cũng bị xóa.
+        Đây là số lần khách bấm nút trên trang sản phẩm, không phải số khách hay số tin nhắn đã gửi. Sản phẩm trong Thùng rác không có trong bảng này nhưng vẫn giữ lượt bấm; khôi phục thì hiện lại, xóa vĩnh viễn thì mất.
       </p>
     </div>
   );

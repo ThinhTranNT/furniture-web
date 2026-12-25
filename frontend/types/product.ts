@@ -66,6 +66,9 @@ export interface Product {
   translations?: Partial<Record<LanguageCode, ProductTranslation>>;
   created_at: string;
   updated_at: string;
+  // Admin only
+  is_hidden?: boolean;
+  trashed_at?: string | null;
 
   // Relational objects
   category?: Category | null;
@@ -100,6 +103,31 @@ export interface ProductQueryParams {
   best_seller?: boolean;
   in_stock?: boolean;
   locale?: LanguageCode;
+  /** Admin only */
+  status?: string;
+}
+
+export type BulkAction = 'hide' | 'show' | 'trash' | 'category' | 'discount' | 'undo_discount' | 'restore' | 'erase';
+
+export interface BulkRequest {
+  action: BulkAction;
+  ids?: number[];
+  filter?: Record<string, string>;
+  category_id?: number | null;
+  percent?: number;
+}
+
+export interface BulkPreview {
+  selected: number;
+  /** How many will really change. */
+  count: number;
+  notes: string[];
+  products: { id: number; name: string; sku: string | null }[];
+  cleared: { id: number; name: string; sub_category: string }[];
+  cleared_count: number;
+  examples: { id: number; name: string; prices: { label: string; old: number; new: number; original: number | null }[] }[];
+  /** Missing when there is nothing to change. */
+  fingerprint: string | null;
 }
 
 export type ExcelAction = 'import' | 'delete';
@@ -118,6 +146,8 @@ export interface ExcelPreview {
   errors: { row: number | null; column: string; message: string }[];
   warnings: string[];
   not_found: { row: number; key: string; value: string }[];
+  /** Trashed products that the file refers to; they block the import until restored. */
+  in_trash: { id: number; name: string; sku: string | null }[];
   items: {
     row: number;
     action: 'add' | 'update' | 'delete';

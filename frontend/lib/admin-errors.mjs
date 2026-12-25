@@ -13,7 +13,7 @@ const MESSAGES = {
   'SKU or slug already exists': 'SKU hoặc slug này đã được dùng cho sản phẩm khác.',
   'Category not found': 'Danh mục không còn tồn tại. Hãy tải lại trang.',
   'Room not found': 'Phòng không còn tồn tại. Hãy tải lại trang.',
-  'Product not found': 'Sản phẩm không còn tồn tại. Hãy tải lại trang.',
+  'Product not found': 'Sản phẩm không còn trong danh sách (có thể đã vào Thùng rác). Hãy tải lại trang.',
 };
 
 /** @param {{ type?: string, ctx?: Record<string, unknown> }} item */
@@ -34,6 +34,8 @@ function reason({ type = '', ctx = {} }) {
 export function describeError(status, body) {
   const detail = body?.detail;
   if (typeof detail === 'string' && MESSAGES[detail]) return MESSAGES[detail];
+  // The backend already explains this one for the shop owner.
+  if (detail?.code === 'in_trash') return detail.message;
   if (Array.isArray(detail)) {
     const problems = detail.map((item) => {
       const path = (item.loc || []).slice(1);

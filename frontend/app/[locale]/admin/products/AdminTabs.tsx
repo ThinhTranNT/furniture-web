@@ -10,6 +10,7 @@ export default function AdminTabs() {
   const tabs = [
     { href: products, label: 'Sản phẩm' },
     { href: `${products}/photos`, label: 'Tải ảnh hàng loạt' },
+    { href: `${products}/trash`, label: 'Thùng rác' },
     { href: `${products}/contact-clicks`, label: 'Lượt bấm liên hệ' },
   ];
 
